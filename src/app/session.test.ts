@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useGame } from './store'
 import { hasSeatAt, rememberedTable } from './net'
 import { legalSteps } from '@engine/selectors'
+import { REGELSTAND } from '@engine/regeln'
 
 /**
  * Staying logged in.
@@ -164,6 +165,22 @@ describe('a table that will not have us', () => {
     socket.say({ t: 'error', reason: 'Dieser Zug ist nicht erlaubt.' })
     expect(useGame.getState().notice).toBe('Dieser Zug ist nicht erlaubt.')
     expect(rememberedTable()).toMatchObject({ code: 'WZUH' })
+  })
+
+  it('folds the log under the rules the table sat down to', async () => {
+    // The client used to open the table from every term but `regeln`, so an
+    // edition-2 table was replayed under edition 1's weather: ships in
+    // harbours the server had them sailing past, and every trade there
+    // refused as "auf See".
+    const socket = await asking()
+    socket.say({ t: 'welcome', playerId: null, token: '', meta: { ...META, regeln: 2 }, actions: [] })
+    expect(useGame.getState().state?.config.regeln).toBe(2)
+  })
+
+  it('keeps an older table without an edition on the first one', async () => {
+    const socket = await asking()
+    socket.say({ t: 'welcome', playerId: null, token: '', meta: META, actions: [] })
+    expect(useGame.getState().state?.config.regeln).toBe(1)
   })
 
   it('lets the refused watch instead, with no seat', async () => {
@@ -333,5 +350,34 @@ describe('an address that names a table', () => {
 
     expect(useGame.getState().restore(null)).toBe(true)
     expect(useGame.getState().net?.code).toBe('WZUH')
+  })
+})
+
+describe('a game at one device', () => {
+  it('sits down to the current rules, and keeps them across a reload', () => {
+    useGame.getState().begin(['Ada', 'Bo'], { totalRounds: 20, seed: 'stand' })
+    expect(useGame.getState().state?.config.regeln).toBe(REGELSTAND)
+
+    useGame.getState().leave()
+    expect(useGame.getState().resume()).toBe(true)
+    expect(useGame.getState().state?.config.regeln).toBe(REGELSTAND)
+  })
+
+  it('resumes a save from before editions on the first one', () => {
+    useGame.getState().begin(['Ada', 'Bo'], { totalRounds: 20, seed: 'alt' })
+    useGame.getState().leave()
+    const key = Object.keys(localStorage).find((k) => {
+      try {
+        return 'regeln' in JSON.parse(localStorage.getItem(k) ?? '{}')
+      } catch {
+        return false
+      }
+    })!
+    const file = JSON.parse(localStorage.getItem(key)!) as Record<string, unknown>
+    delete file.regeln
+    localStorage.setItem(key, JSON.stringify(file))
+
+    expect(useGame.getState().resume()).toBe(true)
+    expect(useGame.getState().state?.config.regeln).toBe(1)
   })
 })

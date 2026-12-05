@@ -49,6 +49,46 @@ export interface NewGameOptions {
 }
 
 /**
+ * Every term a table is opened with, named once.
+ *
+ * The mapped type is the point: a new field on `NewGameOptions` does not
+ * compile until it is listed here, and so cannot be left out of `termsOf`.
+ */
+const TERMS: { readonly [K in keyof NewGameOptions]-?: true } = {
+  seed: true,
+  totalRounds: true,
+  startingCapital: true,
+  joinPolicy: true,
+  travel: true,
+  minutesPerPip: true,
+  durationHours: true,
+  sicht: true,
+  maxFleetSize: true,
+  angebot: true,
+  preise: true,
+  konjunktur: true,
+  regeln: true,
+}
+
+/**
+ * The terms out of whatever record a table is kept in — the server's meta,
+ * the copy a client is welcomed with, a save file.
+ *
+ * Every device that folds a log has to open the table exactly as the server
+ * did, or the same actions play out to a different game. Each caller used to
+ * copy the fields across by hand, and the client copied all but `regeln`: it
+ * replayed every edition-2 table under edition 1's weather, and showed ships
+ * in harbours the server had them sailing past. So there is one place now.
+ */
+export function termsOf(record: NewGameOptions): NewGameOptions {
+  const terms: Record<string, unknown> = {}
+  for (const key of Object.keys(TERMS) as (keyof NewGameOptions)[]) {
+    if (record[key] !== undefined && record[key] !== null) terms[key] = record[key]
+  }
+  return terms as NewGameOptions
+}
+
+/**
  * Open an empty table.
  *
  * No players yet: everyone, the host included, arrives through a `join`

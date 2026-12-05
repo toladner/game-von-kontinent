@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CLASSIC_PACK } from '@content/maps/classic'
 import { createContext } from './context'
-import { createGame, openingActions } from './setup'
+import { createGame, openingActions, termsOf } from './setup'
 import { REGELSTAND } from './regeln'
 import { applyAction, replay, TELEGRAM_LIMIT } from './reducer'
 import {
@@ -2103,5 +2103,35 @@ describe('reading the temper of a Konjunkturkarte', () => {
     // And all three tempers are actually used, or the colour says nothing.
     const tempers = new Set(all.map(konjunkturTenor))
     expect([...tempers].sort()).toEqual(['gemischt', 'gut', 'schlecht'])
+  })
+})
+
+describe('termsOf', () => {
+  it('carries every term a table is opened with, and nothing else', () => {
+    const meta = {
+      seed: 's',
+      totalRounds: 20,
+      startingCapital: 400_000,
+      joinPolicy: 'jederzeit' as const,
+      travel: 'echtzeit' as const,
+      minutesPerPip: 30,
+      durationHours: 168,
+      sicht: 'normal' as const,
+      maxFleetSize: 2,
+      angebot: 'zufaellig' as const,
+      preise: 'entfernung' as const,
+      konjunktur: 'erweitert' as const,
+      regeln: 2,
+      // What a server meta carries besides the terms.
+      code: 'D2BA',
+      createdAt: 1,
+      packId: 'classic',
+    }
+    const { code: _code, createdAt: _at, packId: _pack, ...terms } = meta
+    expect(termsOf(meta)).toEqual(terms)
+  })
+
+  it('leaves out what an older table never stored', () => {
+    expect(termsOf({ seed: 's', regeln: undefined })).toEqual({ seed: 's' })
   })
 })

@@ -11,7 +11,7 @@
  */
 import { packById } from '../src/content/packs'
 import { createContext } from '../src/engine/context'
-import { createGame } from '../src/engine/setup'
+import { createGame, termsOf } from '../src/engine/setup'
 import { REGELSTAND } from '../src/engine/regeln'
 import { applyAction } from '../src/engine/reducer'
 import type { GameAction, GameEvent } from '../src/engine/actions'
@@ -361,26 +361,10 @@ export class GameRoom {
       return
     }
     const ctx = contextFor(this.meta.packId)
-    let s = createGame(ctx, {
-      seed: this.meta.seed,
-      totalRounds: this.meta.totalRounds,
-      startingCapital: this.meta.startingCapital,
-      joinPolicy: this.meta.joinPolicy,
-      sicht: this.meta.sicht,
-      travel: this.meta.travel,
-      minutesPerPip: this.meta.minutesPerPip,
-      durationHours: this.meta.durationHours,
-      maxFleetSize: this.meta.maxFleetSize,
-      // Absent on tables opened before these options existed; createGame then
-      // falls back to the pack's own defaults, which is the old behaviour.
-      ...(this.meta.angebot ? { angebot: this.meta.angebot } : {}),
-      ...(this.meta.preise ? { preise: this.meta.preise } : {}),
-      ...(this.meta.konjunktur ? { konjunktur: this.meta.konjunktur } : {}),
-      // Absent for a table opened before the field existed, and createGame
-      // reads that as edition 1 — which is what such a table has been
-      // playing all along.
-      ...(this.meta.regeln ? { regeln: this.meta.regeln } : {}),
-    })
+    // The same `termsOf` every client folds the log with, so the two cannot
+    // open the table differently. Fields absent on older tables stay absent,
+    // and createGame reads that as the behaviour those tables always had.
+    let s = createGame(ctx, termsOf(this.meta))
     for (const a of this.actions) s = applyAction(ctx, s, a).state
     this.state = s
   }

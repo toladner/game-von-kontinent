@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { contextFor, DEFAULT_PACK_ID } from '@content/packs'
 import type { EngineContext } from '@engine/context'
-import { createGame, openingActions, type Seat } from '@engine/setup'
+import { createGame, openingActions, termsOf, type Seat } from '@engine/setup'
+import { REGELSTAND } from '@engine/regeln'
 import type { Gender } from '@engine/persona'
 import { applyAction, replay } from '@engine/reducer'
 import type { GameAction, GameEvent } from '@engine/actions'
@@ -44,6 +45,9 @@ interface SaveFile {
   angebot?: AngebotMode
   preise?: PreisMode
   konjunktur?: KonjunkturMode
+  joinPolicy?: JoinPolicy
+  /** The edition of the rules; absent on saves from before editions, which are 1. */
+  regeln?: number
   readonly actions: GameAction[]
 }
 
@@ -653,54 +657,41 @@ export const useGame = create<Store>((set, get) => ({
     const totalRounds = options.totalRounds ?? 30
     const startingCapital = options.startingCapital ?? ctx.pack.config.startingCapital
     const realSeed = options.seed ?? `${Date.now().toString(36)}-${names.join('|')}`
+    const travel = options.travel ?? 'runde'
+    const realtime = travel === 'echtzeit'
+    // Every term goes into the save before the table is opened from it, so
+    // a resumed game is opened by the very record this one was.
     saved = {
       names,
       seed: realSeed,
       totalRounds,
       startingCapital,
       packId: active.pack.id,
+      travel,
+      // A new table sits down to the current rules, as one on the server does.
+      regeln: REGELSTAND,
+      ...(options.sicht ? { sicht: options.sicht } : {}),
+      // Auch am eigenen Gerät festgehalten: die Wahl gehört zur Partie,
+      // nicht zur Leitung, und der Zustand soll nicht anderes behaupten
+      // als die Anmeldung.
+      ...(options.joinPolicy ? { joinPolicy: options.joinPolicy } : {}),
+      ...(options.minutesPerPip ? { minutesPerPip: options.minutesPerPip } : {}),
+      ...(options.durationHours ? { durationHours: options.durationHours } : {}),
+      ...(options.maxFleetSize ? { maxFleetSize: options.maxFleetSize } : {}),
+      // Without these in the save file a resumed game would deal itself fresh
+      // trade routes and disagree with the log it is replaying.
+      ...(options.angebot ? { angebot: options.angebot } : {}),
+      ...(options.preise ? { preise: options.preise } : {}),
+      ...(options.konjunktur ? { konjunktur: options.konjunktur } : {}),
       actions: [],
     }
-    persist()
-    const travel = options.travel ?? 'runde'
-    const realtime = travel === 'echtzeit'
     // A real-time table needs a first stroke of the clock to reckon from.
     const opening: GameAction[] = realtime
       ? [{ type: 'tick', at: Date.now() }, ...openingActions(seats)]
       : openingActions(seats)
 
-    const state = replay(
-      ctx,
-      createGame(ctx, {
-        seed: realSeed,
-        totalRounds,
-        startingCapital,
-        travel,
-        ...(options.sicht ? { sicht: options.sicht } : {}),
-        // Auch am eigenen Gerät festgehalten: die Wahl gehört zur Partie,
-        // nicht zur Leitung, und der Zustand soll nicht anderes behaupten
-        // als die Anmeldung.
-        ...(options.joinPolicy ? { joinPolicy: options.joinPolicy } : {}),
-        ...(options.minutesPerPip ? { minutesPerPip: options.minutesPerPip } : {}),
-        ...(options.durationHours ? { durationHours: options.durationHours } : {}),
-        ...(options.maxFleetSize ? { maxFleetSize: options.maxFleetSize } : {}),
-        ...(options.angebot ? { angebot: options.angebot } : {}),
-        ...(options.preise ? { preise: options.preise } : {}),
-        ...(options.konjunktur ? { konjunktur: options.konjunktur } : {}),
-      }),
-      opening,
-    )
+    const state = replay(ctx, createGame(ctx, termsOf(saved)), opening)
     saved.actions.push(...opening)
-    saved.travel = travel
-    if (options.minutesPerPip) saved.minutesPerPip = options.minutesPerPip
-    if (options.durationHours) saved.durationHours = options.durationHours
-    if (options.sicht) saved.sicht = options.sicht
-    if (options.maxFleetSize) saved.maxFleetSize = options.maxFleetSize
-    // Without these in the save file a resumed game would deal itself fresh
-    // trade routes and disagree with the log it is replaying.
-    if (options.angebot) saved.angebot = options.angebot
-    if (options.preise) saved.preise = options.preise
-    if (options.konjunktur) saved.konjunktur = options.konjunktur
     persist()
     const firstActing = state.players[0]?.id ?? null
     session?.close()
@@ -767,20 +758,9 @@ export const useGame = create<Store>((set, get) => ({
       onWelcome: (playerId, meta, actions) => {
         // The host chose the plan; we replay against that one or drift.
         usePack(meta.packId)
-        const initial = createGame(ctx, {
-          seed: meta.seed,
-          totalRounds: meta.totalRounds,
-          startingCapital: meta.startingCapital,
-          joinPolicy: meta.joinPolicy,
-          travel: meta.travel,
-          minutesPerPip: meta.minutesPerPip,
-          durationHours: meta.durationHours,
-          // Must match the server exactly, or our replay drifts from its truth.
-          ...(meta.maxFleetSize ? { maxFleetSize: meta.maxFleetSize } : {}),
-          ...(meta.angebot ? { angebot: meta.angebot } : {}),
-          ...(meta.preise ? { preise: meta.preise } : {}),
-          ...(meta.konjunktur ? { konjunktur: meta.konjunktur } : {}),
-        })
+        // Must match the server exactly, or our replay drifts from its truth —
+        // which is why it is the server's own `termsOf`, not a copy of it.
+        const initial = createGame(ctx, termsOf(meta))
         // Under fog the log is withheld — you know only what you witnessed,
         // which is the point — and a finished view arrives separately.
         const rebuilt = meta.sicht === 'realistisch' ? null : foldWithLog(ctx, initial, actions)
@@ -967,19 +947,7 @@ export const useGame = create<Store>((set, get) => ({
       // The plan has to be restored before the log is folded, or the replay
       // would run against a different map than the one it was recorded on.
       usePack(file.packId)
-      const initial = createGame(ctx, {
-        seed: file.seed,
-        totalRounds: file.totalRounds,
-        ...(file.startingCapital ? { startingCapital: file.startingCapital } : {}),
-        ...(file.travel ? { travel: file.travel } : {}),
-        ...(file.minutesPerPip ? { minutesPerPip: file.minutesPerPip } : {}),
-        ...(file.durationHours ? { durationHours: file.durationHours } : {}),
-        ...(file.sicht ? { sicht: file.sicht } : {}),
-        ...(file.maxFleetSize ? { maxFleetSize: file.maxFleetSize } : {}),
-        ...(file.angebot ? { angebot: file.angebot } : {}),
-        ...(file.preise ? { preise: file.preise } : {}),
-        ...(file.konjunktur ? { konjunktur: file.konjunktur } : {}),
-      })
+      const initial = createGame(ctx, termsOf(file))
       const { state, log } = foldWithLog(ctx, initial, file.actions ?? [])
       saved = file
       set({

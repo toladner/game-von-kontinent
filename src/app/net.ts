@@ -28,6 +28,8 @@ export interface GameMeta {
   readonly angebot?: 'fest' | 'zufaellig'
   readonly preise?: 'fest' | 'entfernung'
   readonly konjunktur?: 'klassisch' | 'erweitert'
+  /** The edition of the rules; absent on tables from before editions, which are 1. */
+  readonly regeln?: number
   readonly packId: string
   readonly createdAt: number
 }
