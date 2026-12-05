@@ -520,6 +520,16 @@ describe('real-time sailing', () => {
     for (const p of done.state.players) expect(flagship(p).cargo).toHaveLength(0)
     expect(standings(done.state)).toHaveLength(2)
   })
+
+  it('still carries telegrams after the close, and nothing else', () => {
+    const done = applyAction(ctx, afloat(), { type: 'tick', at: T0 + 3 * 3_600_000 }).state
+    const wire = applyAction(ctx, done, { type: 'telegramm', text: 'Gut gespielt!', by: 'b' })
+    expect(wire.events).toEqual([{ type: 'telegramm', playerId: 'b', text: 'Gut gespielt!' }])
+    expect(wire.state).toBe(done)
+    const port = [...ctx.portsById.keys()][0]!
+    const sail = applyAction(ctx, done, { type: 'setCourse', to: port, by: 'b' })
+    expect(sail.events[0]?.type).toBe('rejected')
+  })
 })
 
 /**

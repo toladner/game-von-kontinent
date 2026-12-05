@@ -646,6 +646,9 @@ export function GameScreen() {
           snap={snap}
           onSnap={close}
           onNew={abandon}
+          // Over the wire the table stays open for talk after the close.
+          onNews={net ? () => open('nachrichten') : null}
+          unreadWire={unreadWire}
         />
       )}
     </div>
@@ -1432,6 +1435,8 @@ function FinalSheet({
   snap,
   onSnap,
   onNew,
+  onNews,
+  unreadWire,
 }: {
   ctx: EngineContext
   state: GameState
@@ -1440,6 +1445,9 @@ function FinalSheet({
   snap: SheetSnap
   onSnap: (s: SheetSnap) => void
   onNew: () => void
+  /** To the paper and its telegrams, where the table can still talk. */
+  onNews: (() => void) | null
+  unreadWire: number
 }) {
   const table = useMemo(() => standings(state), [state])
 
@@ -1455,7 +1463,7 @@ function FinalSheet({
     return byPlayer
   }, [closing])
 
-  const { t, num, locale } = useT()
+  const { t, tn, num, locale } = useT()
   const anySales = soldUp.size > 0
 
   return (
@@ -1465,9 +1473,29 @@ function FinalSheet({
       title={t('final.title')}
       subtitle={t('final.subtitle')}
       footer={
-        <button className="btn btn-primary w-full" onClick={onNew}>
-          {t('final.newGame')}
-        </button>
+        <div className="flex gap-2">
+          {onNews && (
+            <button
+              className="btn relative flex-1"
+              onClick={onNews}
+              aria-label={
+                unreadWire > 0
+                  ? `${t('final.talk')}, ${tn('strip.wire', unreadWire)}`
+                  : t('final.talk')
+              }
+            >
+              {t('final.talk')}
+              {unreadWire > 0 && (
+                <span className="bg-rot tnum ml-1.5 rounded-full px-1.5 text-[10px] leading-[1.5] font-bold text-white">
+                  {unreadWire > 99 ? '99+' : unreadWire}
+                </span>
+              )}
+            </button>
+          )}
+          <button className="btn btn-primary flex-1" onClick={onNew}>
+            {t('final.newGame')}
+          </button>
+        </div>
       }
     >
       <div className="paper-slip mb-3 rounded-sm px-3 py-2.5">

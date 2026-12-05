@@ -1033,6 +1033,12 @@ export function applyAction(
   // real-time game has a starting instant to reckon from.
   if (action.type === 'tick') return applyTick(ctx, state, action.at)
 
+  // The talk outlasts the trade: a season that has just been settled is
+  // exactly when the houses have most to say to each other. It changes
+  // nothing, so it is safe after the close — and a rejected move was never
+  // stored, so no finished season's log reads differently for it.
+  if (action.type === 'telegramm') return applyTelegramm(state, action)
+
   if (state.phase === 'over') return reject(state, 'reject.gameOver')
 
   // Joining and starting stand apart: they are the only actions that do not
@@ -1043,10 +1049,6 @@ export function applyAction(
   // it stands with join and start rather than under the turn order.
   if (action.type === 'adoptRules') return applyAdoptRules(ctx, state, action)
   if (action.type === 'enableAuftraege') return applyEnableAuftraege(state)
-  // Above the lobby check on purpose: waiting for the table to fill is
-  // exactly when there is something to say.
-  if (action.type === 'telegramm') return applyTelegramm(state, action)
-
   if (state.phase === 'lobby') {
     return reject(state, 'reject.notStarted')
   }

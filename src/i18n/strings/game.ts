@@ -128,6 +128,7 @@ export const GAME = {
   'final.title': { de: 'Schlußabrechnung', en: 'Final reckoning' },
   'final.subtitle': { de: 'Wer hat den Handel gemacht?', en: 'Who made the trade?' },
   'final.newGame': { de: 'Neue Partie', en: 'A new game' },
+  'final.talk': { de: 'Telegramme', en: 'Telegrams' },
   'final.explainer': {
     de: 'Die *letzte Runde* ist gefahren. Jedes Schiff hat den *nächsten Hafen* angelaufen und seine Ladung abgestoßen: was der Hafen *nicht selbst führt*, zum vollen Verkaufspreis — alles andere zu *75 % des Einkaufs*. Sieger ist das größte Vermögen.',
     en: 'The *last round* is sailed. Every ship has made *the nearest harbour* and landed her cargo: whatever the harbour *does not ship itself* at the full selling price — everything else at *75 % of what was paid*. The largest fortune wins.',
