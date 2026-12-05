@@ -791,22 +791,20 @@ export function Board({
                     Two houses bound for the same harbour get a ring each,
                     one outside the other, and their seals side by side. */}
                 {/* The open board: the same seal, but white — nobody's yet,
-                    anybody's who gets there first. Edged in ink so it reads
-                    on the pale sea as well as on the land. */}
+                    anybody's who gets there first. */}
                 {port.id === openOrderPort && (
                   <g aria-label={t('auftrag.open.title')}>
-                    <circle cx={p.x} cy={p.y} r={9.5} fill="#ffffff" opacity={0.35} />
-                    <circle cx={p.x} cy={p.y} r={7.6} fill="none" stroke="#2a2118" strokeWidth={3} />
+                    <circle cx={p.x} cy={p.y} r={9.5} fill="#ffffff" opacity={0.3} />
                     <circle
                       cx={p.x}
                       cy={p.y}
-                      r={7.6}
+                      r={7}
                       fill="none"
                       stroke="#ffffff"
-                      strokeWidth={1.8}
+                      strokeWidth={2}
                       strokeDasharray="2.2 1.6"
                     />
-                    <circle cx={p.x - 6} cy={p.y - 6} r={2.8} fill="#ffffff" stroke="#2a2118" strokeWidth={0.8} />
+                    <circle cx={p.x + 6} cy={p.y - 6} r={2.6} fill="#ffffff" />
                   </g>
                 )}
                 {(ordersAt.get(port.id) ?? []).map((ink, i) => (
