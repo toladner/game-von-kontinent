@@ -240,6 +240,19 @@ export type KonjunkturEffect =
       readonly title: Localized<string>
     }
   /**
+   * The weather on a ship's side for once: a fair wind or a current that
+   * brings her in early. The mirror of `delayInRegion`, and found the same
+   * way — at sea, and not by every ship in it. Without a continent it blows
+   * on every sea at once.
+   */
+  | {
+      readonly kind: 'tailwind'
+      readonly continent?: Continent
+      /** Minutes taken off a voyage already under way. */
+      readonly minutes: number
+      readonly title: Localized<string>
+    }
+  /**
    * A price movement that follows a ware rather than a place.
    *
    * The printed deck moves every price on the board at once and the regional

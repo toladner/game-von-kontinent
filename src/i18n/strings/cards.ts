@@ -61,6 +61,10 @@ export const CARDS = {
     de: 'Trifft jedes Schiff, das dort gerade unterwegs ist. Wer im Hafen liegt, liegt sicher.',
     en: 'Strikes every ship under way there. Anyone lying in harbour lies safe.',
   },
+  'card.standing.tailwind': {
+    de: 'Hilft jedem Schiff, das gerade auf See ist. Wer im Hafen liegt, hat nichts davon.',
+    en: 'Helps every ship under way at the time. Anyone lying in harbour gains nothing.',
+  },
   'card.standing.goodPriceDelta': {
     de: 'Gilt in jedem Hafen — es kommt darauf an, was Sie geladen haben, nicht wo Sie liegen.',
     en: 'Holds in every harbour — what matters is what you are carrying, not where you are.',

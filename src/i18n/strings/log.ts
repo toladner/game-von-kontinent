@@ -97,6 +97,22 @@ export const LOG = {
     de: 'Eine Runde wird ausgesetzt.',
     en: 'A round is missed.',
   },
+  'log.spedUp': {
+    de: '{name} kommt schneller voran — {reason}. {gain}',
+    en: '{name} makes good time — {reason}. {gain}',
+  },
+  'log.spedUp.minutes.one': {
+    de: 'Gewinn: {n} Minute.',
+    en: 'Gained: {n} minute.',
+  },
+  'log.spedUp.minutes.other': {
+    de: 'Gewinn: {n} Minuten.',
+    en: 'Gained: {n} minutes.',
+  },
+  'log.spedUp.round': {
+    de: 'Die ausgesetzte Runde entfällt.',
+    en: 'The round to be missed is spared.',
+  },
   'log.portClosed': {
     de: '{title}. {port} ist bis auf weiteres für den Handel gesperrt.',
     en: '{title}. {port} is closed to trade until further notice.',

@@ -715,6 +715,28 @@ const unwetter = (continent: Continent, warning: L, region: L, what: L): Konjunk
   )
 }
 
+/**
+ * Weather on a ship's side: a wind or a current that brings her in early.
+ * The thirty minutes an Aufenthalt costs, given back. Without a continent it
+ * blows on every sea.
+ */
+const fairWind = (continent: Continent | null, region: L, what: L, minutes: number): KonjunkturCard =>
+  card(
+    L('Günstiger Wind', 'Fair wind'),
+    {
+      de: [what.de, region.de, 'Alle Schiffe dort', 'kommen schneller voran'],
+      en: [what.en, region.en, 'Every ship there', 'makes good time'],
+    },
+    [
+      {
+        kind: 'tailwind',
+        ...(continent ? { continent } : {}),
+        minutes,
+        title: L(`${what.de} — ${region.de}`, `${what.en} — ${region.en}`),
+      },
+    ],
+  )
+
 /** A move in every market at once, worded as the printed deck words it. */
 const weltweit = (percent: number): KonjunkturCard =>
   card(percent > 0 ? HAUSSE : BAISSE, { de: [swing(percent).de], en: [swing(percent).en] }, [
@@ -734,10 +756,12 @@ const weltweit = (percent: number): KonjunkturCard =>
  *
  * Every continent now holds exactly seven cards, alike in kind and in
  * strength: a Hausse (+25 %, four rounds) and a Baisse (−20 %, three), a
- * gale that takes one lot, a Havarie that spoils one, a delay of thirty
- * minutes, a harbour shut for three rounds, and heavy weather that both
- * spoils and delays. The two cards left over belong to no continent: one
- * move up and one down in every market there is.
+ * gale that takes one lot, a Havarie that spoils one, a harbour shut for
+ * three rounds, heavy weather that both spoils and delays thirty minutes —
+ * and a fair wind that gives thirty minutes back. The weather was all
+ * against the ships until then; asked for, so the sea is not only a tax.
+ * The three cards left over belong to no continent: one move up and one down
+ * in every market there is, and fair sailing weather on every sea.
  *
  * The deck keeps its length and its order, so the same seed deals the same
  * permutation and `adoptRules` can swap a table onto it card for card.
@@ -783,29 +807,42 @@ const AUSGABE_3: Readonly<Record<string, KonjunkturCard>> = {
     L('Hitze und Feuchte', 'Heat and damp'),
   ),
 
-  // Thirty minutes, wherever it happens.
-  kx42: delay(
+  // The plain delays become fair winds: heavy weather still holds every
+  // continent up thirty minutes, and now one card gives them back.
+  kx41: fairWind(
+    'nordamerika',
+    L('Vor der Ostküste', 'Off the eastern seaboard'),
+    L('Mit dem Golfstrom', 'Riding the Gulf Stream'),
+    30,
+  ),
+  kx42: fairWind(
     'suedamerika',
-    L('In der Magellanstraße', 'In the Strait of Magellan'),
-    L('Weststurm mit Schnee', 'Westerly gale with snow'),
+    L('Vor der Küste Chiles', 'Off the coast of Chile'),
+    L('Mit dem Humboldtstrom', 'Riding the Humboldt Current'),
     30,
   ),
-  kx44: delay(
+  kx43: fairWind(
+    'afrika',
+    L('Vor Westafrika', 'Off West Africa'),
+    L('Beständiger Passat', 'A steady trade wind'),
+    30,
+  ),
+  kx44: fairWind(
     'asien',
-    L('Im Südchinesischen Meer', 'In the South China Sea'),
-    L('Taifun vor dem Bug', 'Typhoon ahead'),
+    L('Im Golf von Bengalen', 'In the Bay of Bengal'),
+    L('Der Monsun dreht günstig', 'The monsoon comes round fair'),
     30,
   ),
-  kx45: delay(
+  kx45: fairWind(
     'europa',
-    L('In der Deutschen Bucht', 'In the German Bight'),
-    L('Zähe Nebelbank', 'A stubborn fog bank'),
+    L('Im Ärmelkanal', 'In the English Channel'),
+    L('Frischer Ostwind', 'A fresh easterly'),
     30,
   ),
-  kx46: delay(
+  kx46: fairWind(
     'ozeanien',
-    L('In der Torresstraße', 'In the Torres Strait'),
-    L('Lotsenmangel', 'No pilots to be had'),
+    L('Südlich von Australien', 'South of Australia'),
+    L('Brüllende Vierziger', 'The Roaring Forties'),
     30,
   ),
   // The Kanalsperre held up Africa and Asia both.
@@ -831,6 +868,13 @@ const AUSGABE_3: Readonly<Record<string, KonjunkturCard>> = {
   // none, and two a move in every market.
   kx58: weltweit(10),
   kx59: weltweit(-10),
+  // Water in the hold was one more misfortune with no counterpart.
+  kx57: fairWind(
+    null,
+    L('Auf allen Meeren', 'On every sea'),
+    L('Gutes Segelwetter', 'Fair sailing weather'),
+    30,
+  ),
   kx60: unwetter(
     'suedamerika',
     L('Böenwarnung', 'Squall warning'),

@@ -114,6 +114,7 @@ const STANDING: Partial<Record<KonjunkturCard['effects'][number]['kind'], MsgKey
   stormInRegion: 'card.standing.stormInRegion',
   cargoDamagedInRegion: 'card.standing.cargoDamagedInRegion',
   delayInRegion: 'card.standing.delayInRegion',
+  tailwind: 'card.standing.tailwind',
   goodPriceDelta: 'card.standing.goodPriceDelta',
   portClosed: 'card.standing.portClosed',
 }

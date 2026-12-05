@@ -880,6 +880,9 @@ export function konjunkturTenor(card: KonjunkturCard): Tenor {
       case 'regionalLevy':
         sum += effect.sign
         break
+      case 'tailwind':
+        sum += 1
+        break
       case 'leviedOnAllShips':
       case 'portFeeAllInPort':
       case 'feeForDrawer':

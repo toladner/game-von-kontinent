@@ -393,6 +393,34 @@ function holdUp(
 }
 
 /**
+ * A fair wind: the leg in hand finishes early.
+ *
+ * Only the leg she is on — the rest of the passage is worked out as she
+ * reaches each mark — and never earlier than now, so a ship nearly in gains
+ * only what she still had to sail.
+ */
+function speedUp(
+  draft: Draft,
+  index: number,
+  vehicleId: string,
+  minutes: number,
+  reason: Localized<string>,
+  events: GameEvent[],
+): void {
+  const player = draft.players[index]!
+  const ship = player.fleet.find((v) => v.id === vehicleId)
+  if (!ship?.voyage) return
+  if (!atSea(draft as GameState, ship)) return
+
+  const { legStartedAt, legArrivesAt } = ship.voyage
+  const arrives = Math.max(draft.now, legStartedAt, legArrivesAt - minutes * 60_000)
+  const gained = Math.round((legArrivesAt - arrives) / 60_000)
+  if (gained <= 0) return
+  patchVehicle(draft, index, ship.id, { voyage: { ...ship.voyage, legArrivesAt: arrives } })
+  events.push({ type: 'spedUp', playerId: player.id, minutes: gained, reason })
+}
+
+/**
  * What the standing world card does to one ship, when that ship does the
  * thing the card is about.
  *
@@ -673,6 +701,32 @@ function applyEffect(
           reason: effect.title,
         })
       })
+      return
+    }
+
+    case 'tailwind': {
+      for (let i = 0; i < draft.players.length; i++) {
+        for (const ship of [...draft.players[i]!.fleet]) {
+          if (effect.continent && continentOf(ctx, ship.nodeId) !== effect.continent) continue
+          if (!exposedToWeather(ctx, draft as GameState, ship)) continue
+          // Rolled for every hull, laden or not: a fair wind is luck too.
+          if (!weatherFinds(draft)) continue
+          if (draft.config.travel === 'echtzeit') {
+            speedUp(draft, i, ship.id, effect.minutes, effect.title, events)
+            continue
+          }
+          // Round play has no clock to pull forward; the best a fair wind can
+          // do there is spare a round that was to be sat out.
+          if (ship.id !== flagship(draft.players[i]!).id || ship.skipTurns === 0) continue
+          patchVehicle(draft, i, ship.id, { skipTurns: ship.skipTurns - 1 })
+          events.push({
+            type: 'spedUp',
+            playerId: draft.players[i]!.id,
+            minutes: effect.minutes,
+            reason: effect.title,
+          })
+        }
+      }
       return
     }
 

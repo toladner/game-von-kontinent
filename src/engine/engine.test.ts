@@ -1098,6 +1098,7 @@ describe('the rules a table sat down to', () => {
     // go on drawing the old ones or its past moves under it.
     const old = createGame(ctx, { seed: 'alt', konjunktur: 'erweitert' })
     const now = createGame(ctx, { seed: 'alt', konjunktur: 'erweitert', regeln: REGELSTAND })
+    const two = createGame(ctx, { seed: 'alt', konjunktur: 'erweitert', regeln: 2 })
 
     const kindsOf = (s: GameState, title: string) =>
       s.deck
@@ -1106,7 +1107,9 @@ describe('the rules a table sat down to', () => {
         .flatMap((c) => c.effects.map((e) => e.kind))
 
     expect(kindsOf(old, 'Wassereinbruch')).toEqual(['cargoLostByDrawer'])
-    expect(kindsOf(now, 'Wassereinbruch')).toEqual(['cargoDamagedByDrawer'])
+    expect(kindsOf(two, 'Wassereinbruch')).toEqual(['cargoDamagedByDrawer'])
+    // Edition 3 has fair sailing weather in its place.
+    expect(kindsOf(now, 'Wassereinbruch')).toEqual([])
     expect(kindsOf(old, 'Seeräuberei')).toEqual(['cargoLostByDrawer'])
     expect(kindsOf(now, 'Seeräuberei')).toEqual(['stormInRegion'])
   })
@@ -1187,10 +1190,10 @@ describe('the rules a table sat down to', () => {
     expect(places(after)).toEqual(places(s))
 
     // And the cards themselves are the reformed ones.
-    const water = after.deck
+    const piracy = after.deck
       .map((id) => ctx.cardsById.get(id)!)
-      .find((c) => c.title.de === 'Wassereinbruch')!
-    expect(water.effects.map((e) => e.kind)).toEqual(['cargoDamagedByDrawer'])
+      .find((c) => c.title.de === 'Seeräuberei')!
+    expect(piracy.effects.map((e) => e.kind)).toEqual(['stormInRegion'])
   })
 
   it('will not take up an older edition, nor one that does not exist', () => {
@@ -1352,14 +1355,56 @@ describe('weather over one part of the world', () => {
   const damagedOf = (s: GameState, i: number) =>
     flagship(s.players[i]!).cargo.filter((c) => c.damaged)
 
-  it('has a Havarie and an Aufenthalt for every ocean on the plan', () => {
+  /** A card that holds ships up there, heavy weather included. */
+  const delayFor = (continent: Continent): KonjunkturCard =>
+    deck.find((c) =>
+      c.effects.some((e) => e.kind === 'delayInRegion' && e.continent === continent),
+    )!
+
+  it('has a Havarie, an Aufenthalt and a fair wind for every ocean on the plan', () => {
     // Otherwise the weather would only ever find some of the map, and a
     // merchant could sit out the whole season in a corner nothing reaches.
     const seen = new Set(CLASSIC_PACK.map.countries.map((c) => c.continent))
     for (const continent of seen) {
       expect(cardFor('cargoDamagedInRegion', continent)).toBeTruthy()
-      expect(cardFor('delayInRegion', continent)).toBeTruthy()
+      expect(delayFor(continent)).toBeTruthy()
+      expect(cardFor('tailwind', continent)).toBeTruthy()
     }
+  })
+
+  it('brings a ship at sea in early on a fair wind, and not one in harbour', () => {
+    let s = certain(seatedRealtime())
+    const from = flagship(s.players[0]!).nodeId
+    const target = [...ctx.portsById.keys()].find(
+      (id) => id !== portAt(ctx, from) && routeTo(ctx, from, null, id).length >= 6,
+    )!
+    s = applyAction(ctx, s, { type: 'setCourse', to: target, by: 'a' }).state
+    const departs = flagship(s.players[0]!).voyage!.departsAt
+    s = applyAction(ctx, s, { type: 'tick', at: departs + 1000 }).state
+
+    const ship = flagship(s.players[0]!)
+    const card = cardFor('tailwind', continentOf(ctx, ship.nodeId)!)
+    const leg = ship.voyage!
+    const sped = turn(s, card)
+    const after = flagship(sped.state.players[0]!).voyage!
+    // Thirty minutes, or whatever was left of the leg if that was less.
+    const gained = leg.legArrivesAt - after.legArrivesAt
+    expect(gained).toBeGreaterThan(0)
+    expect(gained).toBeLessThanOrEqual(30 * MIN)
+    expect(after.legArrivesAt).toBeGreaterThanOrEqual(sped.state.now)
+    const event = sped.events.find((e) => e.type === 'spedUp')
+    expect(event && event.type === 'spedUp' && event.minutes).toBe(Math.round(gained / MIN))
+    // Bo never left the quay.
+    expect(flagship(sped.state.players[1]!).voyage ?? null).toBeNull()
+  })
+
+  it('has fair sailing weather on every sea at once', () => {
+    const anywhere = deck.find((c) =>
+      c.effects.some((e) => e.kind === 'tailwind' && e.continent === undefined),
+    )!
+    expect(anywhere).toBeTruthy()
+    const s = underWay(certain(seatedRealtime()), 'a')
+    expect(turn(s, anywhere).events.some((e) => e.type === 'spedUp')).toBe(true)
   })
 
   it('spoils cargo instead of sinking it, and it stays in the hold', () => {
@@ -1439,8 +1484,8 @@ describe('weather over one part of the world', () => {
     s = applyAction(ctx, s, { type: 'tick', at: departs + 1000 }).state
 
     const eta = voyageEndsAt(ctx, s, flagship(s.players[0]!))!
-    const card = cardFor('delayInRegion', continentOf(ctx, flagship(s.players[0]!).nodeId)!)
-    const effect = card.effects[0]!
+    const card = delayFor(continentOf(ctx, flagship(s.players[0]!).nodeId)!)
+    const effect = card.effects.find((e) => e.kind === 'delayInRegion')!
     const minutes = effect.kind === 'delayInRegion' ? effect.minutes : 0
     expect(minutes).toBeGreaterThan(0)
 
@@ -1579,7 +1624,10 @@ describe('weather over one part of the world', () => {
     // card then threw two posten over the side. It was also one of three
     // cards that always found somebody, which is why they did most of the
     // damage in the deck between them.
-    const flooded = deck.find((c) => c.effects.some((e) => e.kind === 'cargoDamagedByDrawer'))!
+    // Edition 3 dealt fair weather in its place; the card is edition 2's.
+    const flooded = erweitertFuer(ctx, 2)!.find((c) =>
+      c.effects.some((e) => e.kind === 'cargoDamagedByDrawer'),
+    )!
     const s = certain(underWay(laden(seatedRealtime(), 'a'), 'a'))
     const before = flagship(s.players[0]!).cargo.length
 

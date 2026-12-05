@@ -249,6 +249,14 @@ export type GameEvent =
       readonly minutes: number
       readonly reason: Localized<string>
     }
+  /** Erweiterte Konjunktur: weather that gave time back. */
+  | {
+      readonly type: 'spedUp'
+      readonly playerId: string
+      /** Gained in real time; in round play, a round no longer to be sat out. */
+      readonly minutes: number
+      readonly reason: Localized<string>
+    }
   /** Erweiterte Konjunktur: a harbour shut its Kontor, or opened it again. */
   | {
       readonly type: 'portClosed'

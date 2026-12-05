@@ -37,8 +37,9 @@
  *     soaks and delays instead of sinking.
  * 3 — the same weather everywhere. Every continent is dealt the same seven
  *     regional cards at the same strength, where edition 2 caught a ship in
- *     East Asia two and three times as often as one anywhere else. See
- *     `KONJUNKTUR_ERWEITERT`.
+ *     East Asia two and three times as often as one anywhere else. And the
+ *     weather can now be on a ship's side: a fair wind on every continent,
+ *     and one on every sea. See `KONJUNKTUR_ERWEITERT`.
  */
 export const REGELSTAND = 3
 
