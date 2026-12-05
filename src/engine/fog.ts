@@ -93,6 +93,10 @@ function projectRival(player: PlayerState, hereNode: string | null): PlayerState
     fleet,
     // A rival's private notes and letters are their own business.
     knowledge: { sightings: {}, waiting: {}, read: [], notebook: '' },
+    // So is where a rival's contract sends them: under normal sight every
+    // order is chalked up on the plan, but here it would say where a ship
+    // nobody can see is going.
+    auftrag: null,
   }
 }
 

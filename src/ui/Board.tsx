@@ -103,8 +103,13 @@ export interface BoardProps {
   readonly markedPort?: string | null
   /** Bumping this glides the plan to `markedPort`. */
   readonly markNonce?: number
-  /** Where the house's Frachtauftrag is bound, sealed in wax on the plan. */
-  readonly orderPort?: string | null
+  /**
+   * Where every house's Frachtauftrag is bound, sealed in wax on the plan in
+   * that house's colour — a rival's long voyage is worth knowing about too.
+   */
+  readonly orders?: readonly { readonly portId: string; readonly ink: string }[]
+  /** A tap on a ship at sea: whose she is. */
+  readonly onPickShip?: (playerId: string) => void
 }
 
 export function Board({
@@ -120,7 +125,8 @@ export function Board({
   focusNonce = 0,
   markedPort = null,
   markNonce = 0,
-  orderPort = null,
+  orders = [],
+  onPickShip,
 }: BoardProps) {
   const { t } = useT()
   const map = ctx.pack.map
@@ -452,31 +458,49 @@ export function Board({
     const s = coverScale * camRef.current.k
     const reach = 26 / s // about a fingertip, whatever the zoom
 
-    const candidates: { id: string; x: number; y: number }[] = []
+    const candidates: { id: string; x: number; y: number; ship?: boolean }[] = []
+    const d0 = (c: { x: number; y: number }) => Math.hypot(c.x - point.x, c.y - point.y)
     if (legalTargets.length > 0) {
       for (const id of legalTargets) {
         const p = positions.get(id)
         if (p) candidates.push({ id, ...p })
       }
-    } else if (onPickPort) {
-      for (const { port, p } of ports) candidates.push({ id: port.id, ...p })
+    } else {
+      if (onPickPort) for (const { port, p } of ports) candidates.push({ id: port.id, ...p })
+      // Only ships at sea: one lying in harbour sits on the harbour's own
+      // dot, and a tap there is for the harbour — whose sheet names the
+      // ships alongside.
+      if (onPickShip) {
+        for (const s of ships) {
+          if (s?.sailing) candidates.push({ id: s.player.id, x: s.pos.x, y: s.pos.y - 2.5, ship: true })
+        }
+      }
     }
     if (candidates.length === 0) return
 
-    let best: { id: string; d: number } | null = null
+    let best: { id: string; d: number; ship: boolean } | null = null
     for (const c of candidates) {
-      const d = Math.hypot(c.x - point.x, c.y - point.y)
-      if (!best || d < best.d) best = { id: c.id, d }
+      // A ship is drawn over whatever harbour she is passing, so a tap on
+      // her hull is for her: anywhere on the drawing she wins outright.
+      const d = Math.hypot(c.x - point.x, c.y - point.y) - (c.ship && d0(c) < Math.max(14 / s, 9) ? 1000 : 0)
+      if (!best || d < best.d) best = { id: c.id, d, ship: c.ship === true }
     }
     if (!best || best.d > reach) return
 
     if (legalTargets.length > 0) onPick(best.id)
+    else if (best.ship) onPickShip?.(best.id)
     else onPickPort?.(best.id)
   }
 
   // --- derived, cheap ------------------------------------------------------
 
   const targetSet = useMemo(() => new Set(legalTargets), [legalTargets])
+  /** Each harbour's orders, in the colours of the houses bound there. */
+  const ordersAt = useMemo(() => {
+    const by = new Map<string, string[]>()
+    for (const o of orders) by.set(o.portId, [...(by.get(o.portId) ?? []), o.ink])
+    return by
+  }, [orders])
   const hintSet = useMemo(() => new Set(highlightPorts), [highlightPorts])
   const shutSet = useMemo(
     () => new Set(state.closures.map((c) => c.portId)),
@@ -729,7 +753,7 @@ export function Board({
               targetSet.has(port.id) ||
               hintSet.has(port.id) ||
               marked ||
-              port.id === orderPort ||
+              ordersAt.has(port.id) ||
               port.id === focusNode
             return (
               <g key={port.id} className={onPickPort ? 'cursor-pointer' : undefined}>
@@ -757,24 +781,33 @@ export function Board({
                     />
                   </>
                 )}
-                {/* The order's destination: a wax seal of a ring, in the red
-                    of the stamp, so the long voyage has somewhere to point
-                    at however far the plan is zoomed out. */}
-                {port.id === orderPort && (
-                  <g aria-label={t('auftrag.sheet.title')}>
-                    <circle cx={p.x} cy={p.y} r={9.5} fill="#8f2a1c" opacity={0.16} />
+                {/* An order's destination: a wax seal of a ring, in the colour
+                    of the house that has to get there, so a long voyage has
+                    somewhere to point at however far the plan is zoomed out.
+                    Two houses bound for the same harbour get a ring each,
+                    one outside the other, and their seals side by side. */}
+                {(ordersAt.get(port.id) ?? []).map((ink, i) => (
+                  <g key={i} aria-label={t('auftrag.sheet.title')}>
+                    {i === 0 && <circle cx={p.x} cy={p.y} r={9.5} fill={ink} opacity={0.14} />}
                     <circle
                       cx={p.x}
                       cy={p.y}
-                      r={7}
+                      r={7 + i * 3}
                       fill="none"
-                      stroke="#8f2a1c"
+                      stroke={ink}
                       strokeWidth={2}
                       strokeDasharray="2.2 1.6"
                     />
-                    <circle cx={p.x + 6} cy={p.y - 6} r={2.6} fill="#8f2a1c" />
+                    <circle
+                      cx={p.x + 6 + i * 5}
+                      cy={p.y - 6 - i * 1.5}
+                      r={2.6}
+                      fill={ink}
+                      stroke="#f4ecd8"
+                      strokeWidth={0.6}
+                    />
                   </g>
-                )}
+                ))}
                 {hintSet.has(port.id) && !marked && (
                   <circle
                     cx={p.x}

@@ -107,6 +107,17 @@ export const GAME = {
   'kontor.damaged': { de: 'havariert', en: 'damaged' },
   'kontor.standings': { de: 'Die Rangliste', en: 'The standings' },
   'kontor.you': { de: ' · Sie', en: ' · you' },
+  'kontor.where.at': { de: 'Liegt in *{port}*.', en: 'Lying at *{port}*.' },
+  'kontor.where.atSea': { de: 'Auf See.', en: 'At sea.' },
+  'kontor.where.bound': {
+    de: 'Unterwegs nach *{port}*, an {when}.',
+    en: 'Bound for *{port}*, due {when}.',
+  },
+  'kontor.where.boundNoTime': { de: 'Unterwegs nach *{port}*.', en: 'Bound for *{port}*.' },
+  'kontor.where.unknown': {
+    de: 'Wo das Schiff gerade ist, weiß man hier nicht.',
+    en: 'Where the ship is now, nobody here knows.',
+  },
 
   // --- The round sheet ------------------------------------------------------
   'roundSheet.title': { de: 'Runde {round}', en: 'Round {round}' },

@@ -90,6 +90,19 @@ export const AUFTRAG = {
     de: 'Aufgeben — Vertragsstrafe {penalty}',
     en: 'Give up — penalty {penalty}',
   },
+  'auftrag.bound.title': { de: 'Frachtaufträge hierher', en: 'Freight orders bound here' },
+  'auftrag.bound.line': {
+    de: '*{name}* bringt einen Posten *{good}* — bis {when}',
+    en: '*{name}* is bringing a lot of *{good}* — by {when}',
+  },
+  'auftrag.theirs': {
+    de: 'Ein Posten *{good}* nach *{port}* — bis {when}',
+    en: 'A lot of *{good}* to *{port}* — by {when}',
+  },
+  'auftrag.bound.yours': {
+    de: 'Sie bringen einen Posten *{good}* — bis {when}',
+    en: 'You are bringing a lot of *{good}* — by {when}',
+  },
   'auftrag.strip': { de: 'Frachtauftrag, noch {duration}', en: 'Freight order, {duration} left' },
 
   // --- The paper ----------------------------------------------------------------

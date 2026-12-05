@@ -12,6 +12,7 @@ import {
   type VehicleInstance,
 } from '@engine/state'
 import { bcp47, named } from '@i18n/locale'
+import { PLAYER_COLORS } from '@app/store'
 import { useT } from '@app/locale'
 import { GoodIcon } from './GoodIcon'
 import { Emph } from './Emph'
@@ -26,7 +27,7 @@ import { durationText } from './useNow'
  */
 
 /** "Do 18:40" — a deadline days off needs its day as well as its hour. */
-function whenText(at: number, locale: 'de' | 'en'): string {
+export function whenText(at: number, locale: 'de' | 'en'): string {
   return new Date(at).toLocaleString(bcp47(locale), {
     weekday: 'short',
     hour: '2-digit',
@@ -416,6 +417,80 @@ export function AuftragSheet({
         )}
       </div>
     </Sheet>
+  )
+}
+
+/**
+ * Who is under contract to bring something to this harbour, and by when.
+ *
+ * Every order taken up is chalked on the plan in its house's colour; this is
+ * what a tap on that seal reads. Nothing shows for a harbour no order is
+ * bound for, and only orders taken up count — an offer is between the
+ * shipper and one house.
+ */
+export function OrdersBound({
+  ctx,
+  state,
+  portId,
+  viewerId,
+  onShowPlayer,
+}: {
+  ctx: EngineContext
+  state: GameState
+  portId: string
+  viewerId: string | null
+  onShowPlayer?: (playerId: string) => void
+}) {
+  const { t, locale } = useT()
+  const bound = state.players.filter(
+    (p) => p.auftrag?.status === 'angenommen' && p.auftrag.to === portId,
+  )
+  if (bound.length === 0) return null
+  return (
+    <div className="mb-3">
+      <h3 className="smallcaps text-ink-soft mb-1.5 flex items-center gap-1.5 text-[11px]">
+        <SealGlyph size={14} />
+        {t('auftrag.bound.title')}
+      </h3>
+      <ul className="space-y-1 text-[13px] leading-snug">
+        {bound.map((p) => {
+          const order = p.auftrag!
+          const ink = PLAYER_COLORS[p.colorIndex % PLAYER_COLORS.length]!.ink
+          const text = t(p.id === viewerId ? 'auftrag.bound.yours' : 'auftrag.bound.line', {
+            name: p.name,
+            good: named(goodOf(ctx, order.goodId))[locale],
+            when: whenText(order.deadline, locale),
+          })
+          const body = (
+            <>
+              <span
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{ background: ink }}
+                aria-hidden
+              />
+              <span className="min-w-0 flex-1">
+                <Emph text={text} />
+              </span>
+            </>
+          )
+          return (
+            <li key={p.id}>
+              {onShowPlayer && p.id !== viewerId ? (
+                <button
+                  type="button"
+                  className="focusable flex min-h-0 w-full items-center gap-2 py-0.5 text-left"
+                  onClick={() => onShowPlayer(p.id)}
+                >
+                  {body}
+                </button>
+              ) : (
+                <div className="flex items-center gap-2 py-0.5">{body}</div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }
 

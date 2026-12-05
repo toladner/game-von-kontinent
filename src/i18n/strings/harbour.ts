@@ -156,5 +156,6 @@ export const HARBOUR = {
     en: 'This harbour ships your goods itself. It would pay only the loss price.',
   },
   'preview.exports': { de: 'Führt aus', en: 'Exports' },
+  'preview.alongside': { de: 'Im Hafen liegen', en: 'Lying here' },
   'preview.exportsNone': { de: 'Von hier geht nichts hinaus.', en: 'Nothing goes out from here.' },
 } satisfies Catalog

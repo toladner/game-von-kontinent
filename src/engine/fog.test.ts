@@ -112,6 +112,26 @@ describe('Sicht: realistisch', () => {
     expect(rival.knowledge.notebook).toBe('')
   })
 
+  it('keeps a rival’s freight order to themselves', () => {
+    // Under normal sight every order is chalked on the plan; here it would
+    // say where a ship nobody can see is bound.
+    const s = table()
+    const order = {
+      id: 'b:9:x',
+      goodId: 1,
+      from: flagship(s.players[1]!).nodeId,
+      to: flagship(s.players[0]!).nodeId,
+      premium: 100_000,
+      sailingMs: 60 * MIN,
+      deadline: s.now + 120 * MIN,
+      status: 'angenommen' as const,
+    }
+    const both = { ...s, players: s.players.map((p) => ({ ...p, auftrag: order })) }
+    const seen = projectFor(both, 'a')
+    expect(seen.players.find((p) => p.id === 'b')!.auftrag).toBeNull()
+    expect(ada(seen).auftrag).toEqual(order)
+  })
+
   it('will not let you order a captain you cannot speak to', () => {
     let s = table()
     const home = flagship(ada(s)).nodeId

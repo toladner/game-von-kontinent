@@ -25,7 +25,7 @@ import { goodOf, portOf } from '@engine/context'
 import type { EngineContext } from '@engine/context'
 import { flagship, type GameState, type PlayerState, type VehicleInstance } from '@engine/state'
 import { Warenkarte } from './Cards'
-import { AuftragDeliverySheet, AuftragOfferSheet } from './Auftrag'
+import { AuftragDeliverySheet, AuftragOfferSheet, OrdersBound } from './Auftrag'
 import { CargoHold } from './Cargo'
 import { Emph } from './Emph'
 import { Portrait } from './Portrait'
@@ -753,6 +753,52 @@ function Empty({ children }: { children: React.ReactNode }) {
  * The same panel serves a harbour you are looking at while lying in another,
  * so it never assumes your ship is anywhere near it.
  */
+/**
+ * The other houses lying in this harbour. On the plan their ships sit on the
+ * harbour's own dot, where a tap is the harbour's; this is where to find them.
+ */
+function Alongside({
+  state,
+  portId,
+  viewerId,
+  onShowPlayer,
+}: {
+  state: GameState
+  portId: string
+  viewerId: string
+  onShowPlayer?: (playerId: string) => void
+}) {
+  const { t } = useT()
+  const here = state.players.filter(
+    (p) =>
+      p.id !== viewerId &&
+      p.fleet.some((v) => !v.hidden && !v.voyage && v.nodeId === portId),
+  )
+  if (here.length === 0) return null
+  return (
+    <div className="mb-3">
+      <h3 className="smallcaps text-ink-soft mb-1.5 text-[11px]">{t('preview.alongside')}</h3>
+      <div className="flex flex-wrap gap-1.5">
+        {here.map((p) => {
+          const ink = PLAYER_COLORS[p.colorIndex % PLAYER_COLORS.length]!.ink
+          return (
+            <button
+              key={p.id}
+              type="button"
+              disabled={!onShowPlayer}
+              onClick={() => onShowPlayer?.(p.id)}
+              className="btn-sm flex items-center gap-1.5 rounded-full border border-black/20 px-2.5 py-1 text-[12px]"
+            >
+              <span className="h-2.5 w-2.5 rounded-full" style={{ background: ink }} aria-hidden />
+              {p.name}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export function PortPreviewSheet({
   ctx,
   state,
@@ -761,6 +807,7 @@ export function PortPreviewSheet({
   snap,
   onSnap,
   onSetCourse,
+  onShowPlayer,
 }: {
   ctx: EngineContext
   state: GameState
@@ -770,6 +817,8 @@ export function PortPreviewSheet({
   onSnap: (s: SheetSnap) => void
   /** Absent when the ship cannot be given a course right now. */
   onSetCourse?: (portId: string) => void
+  /** To another house's page, from its order or its ship alongside. */
+  onShowPlayer?: (playerId: string) => void
 }) {
   const T = useT()
   const { t, tn, num, locale } = T
@@ -832,6 +881,16 @@ export function PortPreviewSheet({
       }
     >
       <SperrBand closure={closureAt(state, portId)} />
+
+      <OrdersBound
+        ctx={ctx}
+        state={state}
+        portId={portId}
+        viewerId={player.id}
+        onShowPlayer={onShowPlayer}
+      />
+
+      <Alongside state={state} portId={portId} viewerId={player.id} onShowPlayer={onShowPlayer} />
 
       {!here && (
         <div className="mb-3">

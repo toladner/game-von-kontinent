@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { Board } from './Board'
 import { PortSheet, MarketReport, PortPreviewSheet } from './PortPanel'
-import { AuftragSheet, SealGlyph } from './Auftrag'
+import { AuftragSheet, SealGlyph, whenText } from './Auftrag'
 import { KonjunkturSlip } from './Cards'
 import { Portrait, PortraitRing } from './Portrait'
 import { PlayerHUD, useCountUp } from './PlayerHUD'
@@ -20,7 +20,14 @@ import {
   useGame,
   type LogLine,
 } from '@app/store'
-import { arrivalAt, legalSteps, marketReport, portAt, standings } from '@engine/selectors'
+import {
+  arrivalAt,
+  legalSteps,
+  marketReport,
+  portAt,
+  standings,
+  voyageEndsAt,
+} from '@engine/selectors'
 import { konjunkturOutcome, type HarbourStep } from '@engine/advice'
 import { TELEGRAM_LIMIT } from '@engine/reducer'
 import { AnchorGlyph, GearGlyph, NewsGlyph } from './Glyphs'
@@ -102,6 +109,8 @@ export function GameScreen() {
   const [marked, setMarked] = useState<{ portId: string; nonce: number } | null>(null)
   /** A harbour being looked at from the sea, before deciding to sail there. */
   const [preview, setPreview] = useState<string | null>(null)
+  /** Whose Kontor is open: null is one's own. */
+  const [shownId, setShownId] = useState<string | null>(null)
 
   /**
    * A new harbour under the keel, or the wheel in somebody else's hands: the
@@ -185,6 +194,7 @@ export function GameScreen() {
   const [newsMark, setNewsMark] = useState(0)
 
   const open = (k: SheetKind) => {
+    if (k === 'kontor') setShownId(null)
     setKind(k)
     // Buying and selling wants the whole sheet; the news wants room to read.
     setSnap(k === 'port' || k === 'nachrichten' || k === 'auftrag' ? 'full' : 'peek')
@@ -193,6 +203,25 @@ export function GameScreen() {
       markNewsRead()
     }
   }
+  /** Another house's page — from its ship, its order, or its line in the list. */
+  const showPlayer = (id: string) => {
+    setShownId(id === player.id ? null : id)
+    setKind('kontor')
+    setSnap('peek')
+  }
+  const shown = state.players.find((p) => p.id === shownId) ?? player
+
+  // Every order taken up, chalked on the plan in the colour of its house.
+  const orders = useMemo(
+    () =>
+      state.players.flatMap((p) =>
+        p.auftrag?.status === 'angenommen'
+          ? [{ portId: p.auftrag.to, ink: COLORS[p.colorIndex % COLORS.length]!.ink }]
+          : [],
+      ),
+    [state.players],
+  )
+
   const close = (s: SheetSnap) => {
     if (s === 'closed') setKind(null)
     else setSnap(s)
@@ -259,7 +288,8 @@ export function GameScreen() {
         coursePlayerId={player.id}
         markedPort={marked?.portId ?? null}
         markNonce={marked?.nonce ?? 0}
-        orderPort={player.auftrag?.status === 'angenommen' ? player.auftrag.to : null}
+        orders={orders}
+        onPickShip={showPlayer}
         {...(realtime
           ? {
               // A tap opens the harbour rather than committing to it. A long
@@ -529,7 +559,16 @@ export function GameScreen() {
       )}
 
       {kind === 'kontor' && (
-        <KontorSheet ctx={ctx} state={state} player={player} snap={snap} onSnap={close} />
+        <KontorSheet
+          ctx={ctx}
+          state={state}
+          player={shown}
+          you={shown.id === player.id && seated}
+          viewerId={seated ? player.id : null}
+          onShowPlayer={showPlayer}
+          snap={snap}
+          onSnap={close}
+        />
       )}
 
       {kind === 'nachrichten' && (
@@ -602,6 +641,7 @@ export function GameScreen() {
                 }
               : undefined
           }
+          onShowPlayer={showPlayer}
         />
       )}
 
@@ -1213,17 +1253,26 @@ function KontorSheet({
   ctx,
   state,
   player,
+  you,
+  viewerId,
+  onShowPlayer,
   snap,
   onSnap,
 }: {
   ctx: EngineContext
   state: GameState
+  /** Whose house: one's own, or a rival's looked up from the plan or the list. */
   player: PlayerState
+  /** Whether it is the reader's own — only then is there a Wohin? to ask. */
+  you: boolean
+  viewerId: string | null
+  onShowPlayer: (playerId: string) => void
   snap: SheetSnap
   onSnap: (s: SheetSnap) => void
 }) {
   const { t, num, locale } = useT()
-  const [tab, setTab] = useState<'kasse' | 'wohin'>('kasse')
+  const [chosen, setTab] = useState<'kasse' | 'wohin'>('kasse')
+  const tab = you ? chosen : 'kasse'
   const color = PLAYER_COLORS[player.colorIndex % PLAYER_COLORS.length]!
   const worth = useCountUp(netWorth(player))
   const report = useMemo(() => marketReport(ctx, state, player, 6), [ctx, player])
@@ -1236,17 +1285,20 @@ function KontorSheet({
       subtitle={playerLabel(player)}
       accent={color.ink}
     >
-      <Tabs
-        value={tab}
-        onChange={setTab}
-        items={[
-          { id: 'kasse', label: t('kontor.tab.cash') },
-          { id: 'wohin', label: t('kontor.tab.where') },
-        ]}
-      />
+      {you && (
+        <Tabs
+          value={tab}
+          onChange={setTab}
+          items={[
+            { id: 'kasse', label: t('kontor.tab.cash') },
+            { id: 'wohin', label: t('kontor.tab.where') },
+          ]}
+        />
+      )}
 
       {tab === 'kasse' && (
-        <div className="anim-fade">
+        <div className="anim-fade" key={player.id}>
+          {!you && <Whereabouts ctx={ctx} state={state} player={player} />}
           <dl className="teletype space-y-1 text-[13px]">
             <Row label={t('kontor.cash')} value={formatMoney(player.cash)} />
             <Row label={t('kontor.goodsValue')} value={formatMoney(cargoValue(player))} />
@@ -1277,15 +1329,71 @@ function KontorSheet({
             </ul>
           )}
 
+          {!you && player.auftrag?.status === 'angenommen' && (
+            <>
+              <h3 className="smallcaps text-ink-soft mt-4 mb-1.5 flex items-center gap-1.5 text-[11px]">
+                <SealGlyph size={14} />
+                {t('auftrag.sheet.title')}
+              </h3>
+              <p className="text-[13px] leading-snug">
+                <Emph
+                  text={t('auftrag.theirs', {
+                    good: named(ctx.goodsById.get(player.auftrag.goodId)!)[locale],
+                    port: named(ctx.portsById.get(player.auftrag.to)!)[locale],
+                    when: whenText(player.auftrag.deadline, locale),
+                  })}
+                />
+              </p>
+            </>
+          )}
+
           <h3 className="smallcaps text-ink-soft mt-4 mb-1.5 text-[11px]">
             {t('kontor.standings')}
           </h3>
-          <Rangliste state={state} highlight={player.id} />
+          <Rangliste
+            state={state}
+            highlight={player.id}
+            selfId={viewerId}
+            onPick={onShowPlayer}
+          />
         </div>
       )}
 
       {tab === 'wohin' && <MarketReport ctx={ctx} report={report} cargo={flagship(player).cargo.length} />}
     </Sheet>
+  )
+}
+
+/** Where a rival's ship is: in which harbour, or bound where and due when. */
+function Whereabouts({
+  ctx,
+  state,
+  player,
+}: {
+  ctx: EngineContext
+  state: GameState
+  player: PlayerState
+}) {
+  const { t, locale } = useT()
+  const ship = flagship(player)
+  const portName = (id: string | null) => (id ? named(ctx.portsById.get(id)!)[locale] : null)
+  let text: string
+  if (ship.hidden) {
+    text = t('kontor.where.unknown')
+  } else if (ship.voyage) {
+    const due = voyageEndsAt(ctx, state, ship)
+    text = t(due ? 'kontor.where.bound' : 'kontor.where.boundNoTime', {
+      port: portName(ship.voyage.destination) ?? '',
+      when: due ? whenText(due, locale) : '',
+    })
+  } else {
+    const at = portName(portAt(ctx, ship.nodeId))
+    text = at ? t('kontor.where.at', { port: at }) : t('kontor.where.atSea')
+  }
+  return (
+    <p className="teletype mb-3 rounded-sm border border-black/15 bg-black/5 px-2.5 py-2 text-[13px]">
+      <Emph text={text} />
+    </p>
   )
 }
 
@@ -2018,11 +2126,17 @@ function Rangliste({
   state,
   highlight,
   size = 'klein',
+  onPick,
+  selfId,
 }: {
   state: GameState
   /** Draws this house's row out of the list — normally the one reading it. */
   highlight?: string
+  /** The reader's own house, marked "you", where that is not the one drawn out. */
+  selfId?: string | null
   size?: 'klein' | 'gross'
+  /** A tap on a house opens its page. */
+  onPick?: (playerId: string) => void
 }) {
   const { t, num } = useT()
   const table = useMemo(() => standings(state), [state])
@@ -2033,13 +2147,11 @@ function Rangliste({
       {table.map((row) => {
         const color = PLAYER_COLORS[row.player.colorIndex % PLAYER_COLORS.length]!
         const you = row.player.id === highlight
-        return (
-          <li
-            key={row.player.id}
-            className={`flex items-center gap-2 rounded-sm ${
-              gross ? 'paper-card p-2.5' : `px-1.5 py-1 ${you ? 'bg-ink/8' : ''}`
-            }`}
-          >
+        const cls = `flex w-full items-center gap-2 rounded-sm text-left ${
+          gross ? 'paper-card p-2.5' : `px-1.5 py-1 ${you ? 'bg-ink/8' : ''}`
+        }`
+        const content = (
+          <>
             <span
               className={`tnum shrink-0 text-right ${
                 gross ? 'display w-6 text-xl' : 'w-4 text-[13px] font-bold'
@@ -2064,7 +2176,7 @@ function Rangliste({
                 }`}
               >
                 {row.player.name}
-                {you && !gross && (
+                {row.player.id === (selfId ?? highlight) && !gross && (
                   <span className="text-ink-soft font-normal">{t('kontor.you')}</span>
                 )}
               </p>
@@ -2075,6 +2187,21 @@ function Rangliste({
             <span className={`tnum font-bold ${gross ? 'text-sm' : 'text-[13px]'}`}>
               {gross ? formatMoney(row.worth) : num(row.worth)}
             </span>
+          </>
+        )
+        return (
+          <li key={row.player.id}>
+            {onPick ? (
+              <button
+                type="button"
+                className={`focusable hover:bg-ink/5 ${cls}`}
+                onClick={() => onPick(row.player.id)}
+              >
+                {content}
+              </button>
+            ) : (
+              <div className={cls}>{content}</div>
+            )}
           </li>
         )
       })}
