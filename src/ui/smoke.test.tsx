@@ -1955,6 +1955,44 @@ describe('news that is not news to the man who made it', () => {
     act(() => useGame.getState().dispatch({ type: 'telegramm', text: 'biete zucker', by: bo }))
     expect(label()).toContain('1 ungelesen')
   })
+
+  it('puts the red figure on the paper for telegrams, and only a dot for the rest', () => {
+    // Asked for at a real table: at five houses on the clock the figure
+    // counted every trade and sat at 99+, so a message from another player
+    // could not be told from the noise.
+    render(<App />)
+    act(() =>
+      useGame.getState().begin(['Ada', 'Bo'], {
+        travel: 'echtzeit',
+        minutesPerPip: 1,
+        durationHours: 48,
+        seed: 'rote-marke',
+      }),
+    )
+    const g = () => useGame.getState()
+    const [ada, bo] = g().state!.players.map((p) => p.id) as [string, string]
+    const seatAda = () =>
+      useGame.setState({ net: { code: 'WZUH', status: 'verbunden', playerId: ada, online: [] } })
+    const cell = () => screen.getByLabelText(/^Nachrichten/)
+    const figure = () => cell().querySelector('.bg-rot')?.textContent ?? null
+    act(() => g().markNewsRead())
+
+    // Bo's own doing: news to Ada, but not a message to her. Played while
+    // the device is still local, so the line lands; then it learns its seat.
+    const boShip = g().state!.players[1]!
+    const port = portAt(g().ctx, flagship(boShip).nodeId)!
+    const offer = buyOffers(g().ctx, g().state!, boShip, port).find((o) => o.status === 'ok')!
+    act(() => g().dispatch({ type: 'buy', goodId: offer.goodId, by: bo }))
+    act(seatAda)
+    expect(figure()).toBeNull()
+    expect(screen.getByTestId('news-dot')).toBeTruthy()
+
+    act(() => useGame.setState({ net: null }))
+    act(() => g().dispatch({ type: 'telegramm', text: 'biete zucker', by: bo }))
+    act(seatAda)
+    expect(figure()).toBe('1')
+    expect(cell().getAttribute('aria-label')).toContain('1 neues Telegramm')
+  })
 })
 
 /**

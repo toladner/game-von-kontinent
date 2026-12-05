@@ -164,6 +164,16 @@ export function GameScreen() {
     () => log.filter((l) => l.id > newsSeen && isNews(l)).length,
     [log, newsSeen, mine, net],
   )
+  /*
+   * Telegrams from the other houses, counted apart. They alone earn the red
+   * figure on the paper: at a table of five on the clock everything else
+   * kept it at 99+, and a mark that is always lit says nothing. The rest of
+   * the news still shows, as a quiet dot.
+   */
+  const unreadWire = useMemo(
+    () => log.filter((l) => l.id > newsSeen && l.kind === 'telegramm' && isNews(l)).length,
+    [log, newsSeen, mine, net],
+  )
 
   /**
    * Where the unread mark sat when the sheet was opened. Opening marks
@@ -301,14 +311,24 @@ export function GameScreen() {
 
           <div className="flex items-stretch divide-x divide-black/15 border-t border-black/15">
             <Cell
-              label={unread > 0 ? t('strip.news.unread', { n: unread }) : t('strip.news')}
+              label={
+                unreadWire > 0
+                  ? `${t('strip.news.unread', { n: unread })}, ${tn('strip.wire', unreadWire)}`
+                  : unread > 0
+                    ? t('strip.news.unread', { n: unread })
+                    : t('strip.news')
+              }
               onOpen={() => open('nachrichten')}
             >
               <NewsGlyph />
-              {unread > 0 && (
+              {unreadWire > 0 ? (
                 <span className="bg-rot tnum rounded-full px-1 text-[9px] leading-[1.4] font-bold text-white">
-                  {unread > 99 ? '99+' : unread}
+                  {unreadWire > 99 ? '99+' : unreadWire}
                 </span>
+              ) : (
+                unread > 0 && (
+                  <span className="bg-gold size-1.5 rounded-full" data-testid="news-dot" aria-hidden />
+                )
               )}
             </Cell>
 

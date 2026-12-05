@@ -36,6 +36,10 @@ export const GAME = {
   // --- The dials along the strip, which only a screen reader reads --------
   'strip.news': { de: 'Nachrichten', en: 'News' },
   'strip.news.unread': { de: 'Nachrichten, {n} ungelesen', en: 'News, {n} unread' },
+  // Read before the unread count when telegrams are waiting: they are what
+  // the red mark on the paper is for.
+  'strip.wire.one': { de: '{n} neues Telegramm', en: '{n} new telegram' },
+  'strip.wire.other': { de: '{n} neue Telegramme', en: '{n} new telegrams' },
   'strip.fleet.one': { de: 'Flotte: {n} Schiff', en: 'Fleet: {n} ship' },
   'strip.fleet.other': { de: 'Flotte: {n} Schiffe', en: 'Fleet: {n} ships' },
   // The label reads out two counts when there is post waiting. A phrase can
