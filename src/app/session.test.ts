@@ -216,6 +216,24 @@ describe('a table that will not have us', () => {
     expect(telegrams()).toBe(2)
   })
 
+  it('keeps a telegram unread across a reload', async () => {
+    // George wrote while the app was being reloaded for a new version; the
+    // fresh fold used to open read, and his telegram never showed a figure.
+    const unread = () => {
+      const { log, newsSeen } = useGame.getState()
+      return log.filter((l) => l.id > newsSeen && l.kind === 'telegramm').length
+    }
+    let socket = await asking()
+    socket.say({ t: 'welcome', playerId: 'p1', token: 'tk', meta: META, actions: OPENING })
+    useGame.getState().markNewsRead()
+    expect(unread()).toBe(0)
+
+    const later = [...OPENING, { type: 'telegramm' as const, text: 'Kaufe Kaffee', by: 'p2' }]
+    socket = await asking()
+    socket.say({ t: 'welcome', playerId: 'p1', token: 'tk', meta: META, actions: later })
+    expect(unread()).toBe(1)
+  })
+
   it('asks for the whole table again when moves went missing', async () => {
     const socket = await asking()
     socket.say({ t: 'welcome', playerId: 'p1', token: 'tk', meta: META, actions: OPENING })

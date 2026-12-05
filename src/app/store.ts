@@ -117,6 +117,12 @@ export interface LogLine {
    */
   readonly who: readonly string[]
   /**
+   * How many moves of the season's log had been made once this line was
+   * written. Ids are handed out afresh on every fold, so they cannot say
+   * "read" across a reload; this can, because the log itself never changes.
+   */
+  readonly step?: number
+  /**
    * When it happened, by the game's own clock rather than the reader's.
    *
    * Taken from `state.now`, so a journal rebuilt by folding the action log
@@ -258,6 +264,40 @@ function usePack(packId: string | undefined): EngineContext {
 let saved: SaveFile | null = null
 let logId = 0
 
+/**
+ * Where this device stopped reading a table's paper, kept across reloads.
+ *
+ * A reconnect folds the whole log again, and it used to open that journal
+ * read — so a telegram that came in while the app was closed, or while a new
+ * version was being loaded, lost its red figure before anyone had seen it.
+ * What is remembered is a position in the move log, which is the same on
+ * every fold; the ids are not.
+ */
+const seenKey = (code: string, playerId: string) => `vkzk.gelesen.${code}.${playerId}`
+
+function rememberSeen(code: string, playerId: string, step: number): void {
+  try {
+    localStorage.setItem(seenKey(code, playerId), String(step))
+  } catch {
+    // Without storage it simply opens read again, as before.
+  }
+}
+
+function recalledSeen(code: string, playerId: string): number | null {
+  try {
+    const raw = localStorage.getItem(seenKey(code, playerId))
+    const step = raw === null ? NaN : Number(raw)
+    return Number.isFinite(step) ? step : null
+  } catch {
+    return null
+  }
+}
+
+/** The id of the newest line written no later than `step`; the log runs newest first. */
+function seenUpTo(log: readonly LogLine[], step: number): number {
+  return log.find((l) => (l.step ?? 0) <= step)?.id ?? 0
+}
+
 function persist(): void {
   if (!saved) return
   try {
@@ -293,6 +333,7 @@ const NOTEWORTHY: ReadonlySet<GameEvent['type']> = new Set([
   'cargoLost',
   'cargoDamaged',
   'heldUp',
+  'spedUp',
   'collision',
   'marketTurned',
   'portClosed',
@@ -521,6 +562,18 @@ function describe(
         }),
         'schlecht',
       )
+    case 'spedUp':
+      return line(
+        say('log.spedUp', {
+          name: nameOf(event.playerId),
+          reason: event.reason,
+          gain:
+            state.config.travel === 'echtzeit'
+              ? sayN('log.spedUp.minutes', event.minutes)
+              : say('log.spedUp.round'),
+        }),
+        'gut',
+      )
     // Weltnachrichten: sie gehören keinem Haus und bleiben deshalb auch
     // stehen, wenn das Blatt auf ein einzelnes gefiltert wird — sonst
     // verlöre der Verlauf die Rundenüberschriften, die ihn gliedern.
@@ -617,13 +670,13 @@ function foldWithLog(
   // the highest number would count as unread for ever.
   const openingId = ++logId
   const lines: LogLine[] = []
-  for (const action of actions) {
+  for (const [i, action] of actions.entries()) {
     const cause = actorOf(state, action)
     const result = applyAction(ctx, state, action)
     state = result.state
     for (const event of result.events) {
       const line = describe(ctx, state, event, cause)
-      if (line) lines.push(line)
+      if (line) lines.push({ ...line, step: i + 1 })
     }
   }
   // The store keeps the journal newest first; a fold produces it oldest first.
@@ -634,6 +687,7 @@ function foldWithLog(
   log.push({
     ...openingLine(state.config.startingCapital, log.at(-1)?.at ?? state.now),
     id: openingId,
+    step: 0,
   })
   return { state, log }
 }
@@ -812,7 +866,12 @@ export const useGame = create<Store>((set, get) => ({
                 state: rebuilt.state,
                 truth: null,
                 log: rebuilt.log,
-                newsSeen: rebuilt.log[0]?.id ?? 0,
+                // Read up to where this device last looked; a table never
+                // opened here before starts read, or it would open on 247 new.
+                newsSeen: (() => {
+                  const step = playerId === null ? null : recalledSeen(code, playerId)
+                  return step === null ? rebuilt.log[0]?.id ?? 0 : seenUpTo(rebuilt.log, step)
+                })(),
               }
             : {}),
           net: s.net ? { ...s.net, playerId } : s.net,
@@ -852,13 +911,13 @@ export const useGame = create<Store>((set, get) => ({
         folded?.actions.push(...actions)
         let next = current
         const fresh: LogLine[] = []
-        for (const action of actions) {
+        for (const [i, action] of actions.entries()) {
           const cause = actorOf(next, action)
           const result = applyAction(ctx, next, action)
           next = result.state
           for (const event of result.events) {
             const line = describe(ctx, next, event, cause)
-            if (line) fresh.push(line)
+            if (line) fresh.push({ ...line, step: known + i + 1 })
           }
         }
         set((s) => ({
@@ -982,9 +1041,11 @@ export const useGame = create<Store>((set, get) => ({
     }
     folded?.actions.push(action)
 
+    const step = folded?.actions.length
     const fresh = result.events
       .map((e) => describe(ctx, result.state, e, cause))
       .filter((l): l is LogLine => l !== null)
+      .map((l) => (step === undefined ? l : { ...l, step }))
 
     set((s) => ({
       state: projectFor(result.state, s.localActing),
@@ -1081,6 +1142,9 @@ export const useGame = create<Store>((set, get) => ({
   markNewsRead() {
     // The log is newest-first, so its head is the high-water mark.
     set((s) => ({ newsSeen: s.log[0]?.id ?? s.newsSeen }))
+    const { net } = get()
+    const step = get().log[0]?.step
+    if (net?.playerId && step !== undefined) rememberSeen(net.code, net.playerId, step)
   },
 
   announceFocus(step) {
@@ -1183,6 +1247,8 @@ useLocaleStore.subscribe((now, before) => {
   const { log } = foldWithLog(ctx, folded.initial, folded.actions)
   // The high-water mark moves with it: the same entries are the same entries,
   // and re-reading them all because the language changed would be a lie.
-  const seen = useGame.getState().newsSeen > 0 ? log[0]?.id ?? 0 : 0
+  const { newsSeen, log: previous } = useGame.getState()
+  const step = previous.find((l) => l.id === newsSeen)?.step
+  const seen = newsSeen > 0 ? (step === undefined ? log[0]?.id ?? 0 : seenUpTo(log, step)) : 0
   useGame.setState({ log, newsSeen: seen })
 })
