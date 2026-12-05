@@ -84,6 +84,11 @@ export interface GameMeta {
    * before the field existed, which is edition 1. See `REGELSTAND`.
    */
   readonly regeln?: number
+  /**
+   * Frachtaufträge on offer in harbour. Optional like the market options:
+   * a table opened before they existed has none, and goes on having none.
+   */
+  readonly auftraege?: boolean
   readonly packId: string
   readonly createdAt: number
   /**
@@ -251,6 +256,7 @@ type Settings = Required<
     | 'angebot'
     | 'preise'
     | 'konjunktur'
+    | 'auftraege'
     | 'packId'
   >
 >
@@ -268,6 +274,7 @@ export const AS_PRINTED: Settings = {
   angebot: 'fest',
   preise: 'fest',
   konjunktur: 'klassisch',
+  auftraege: false,
   packId: 'classic',
 }
 
@@ -301,6 +308,7 @@ export function settle(body: Partial<GameMeta>, base: Partial<Settings> = {}): S
     angebot: one(body.angebot, ['fest', 'zufaellig'] as const, was.angebot),
     preise: one(body.preise, ['fest', 'entfernung'] as const, was.preise),
     konjunktur: one(body.konjunktur, ['klassisch', 'erweitert'] as const, was.konjunktur),
+    auftraege: typeof body.auftraege === 'boolean' ? body.auftraege : was.auftraege,
     packId: typeof body.packId === 'string' && body.packId ? body.packId : was.packId,
   }
 }

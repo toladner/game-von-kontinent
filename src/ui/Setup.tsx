@@ -21,6 +21,7 @@ import {
   type Angebot,
   type Preise,
   type Konjunktur,
+  type Auftraege,
   type Table,
   type Travel,
 } from '@app/options'
@@ -92,6 +93,7 @@ export function Setup() {
           angebot: options.angebot,
           preise: options.preise,
           konjunktur: options.konjunktur,
+          auftraege: options.travel === 'echtzeit' && options.auftraege === 'mit',
         })
       } catch (error) {
         setProblem(
@@ -114,6 +116,7 @@ export function Setup() {
       angebot: options.angebot,
       preise: options.preise,
       konjunktur: options.konjunktur,
+      auftraege: options.travel === 'echtzeit' && options.auftraege === 'mit',
     })
   }
 
@@ -596,6 +599,11 @@ const konjunkturOptions = (T: Translate): readonly DropdownOption<Konjunktur>[] 
   },
 ]
 
+const auftraegeOptions = (T: Translate): readonly DropdownOption<Auftraege>[] => [
+  { id: 'mit', label: T.t('setup.auftraege.on'), hint: T.t('setup.auftraege.on.hint') },
+  { id: 'ohne', label: T.t('setup.auftraege.off'), hint: T.t('setup.auftraege.off.hint') },
+]
+
 /** Turns a pace in minutes into something a person can picture. */
 function paceHint(T: Translate, minutesPerPip: number): string {
   // The Atlantic runs to roughly a dozen pips on the classic plan.
@@ -845,6 +853,18 @@ export function StepOptionen({
             onChange={(v) => set('konjunktur', v)}
           />
         </Field>
+        {/* Orders run on the clock — a deadline and a voyage time — so a
+            game played with dice is not offered them at all. */}
+        {options.travel === 'echtzeit' && (
+          <Field label={t('setup.auftraege')} hint={hintFor(auftraegeOptions(T), options.auftraege)}>
+            <Dropdown
+              label={t('setup.auftraege')}
+              value={options.auftraege}
+              options={auftraegeOptions(T)}
+              onChange={(v) => set('auftraege', v)}
+            />
+          </Field>
+        )}
       </Section>
 
       <Section title={t('setup.section.house')} hint={t('setup.section.house.hint')}>

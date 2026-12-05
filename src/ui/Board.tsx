@@ -103,6 +103,8 @@ export interface BoardProps {
   readonly markedPort?: string | null
   /** Bumping this glides the plan to `markedPort`. */
   readonly markNonce?: number
+  /** Where the house's Frachtauftrag is bound, sealed in wax on the plan. */
+  readonly orderPort?: string | null
 }
 
 export function Board({
@@ -118,6 +120,7 @@ export function Board({
   focusNonce = 0,
   markedPort = null,
   markNonce = 0,
+  orderPort = null,
 }: BoardProps) {
   const { t } = useT()
   const map = ctx.pack.map
@@ -726,6 +729,7 @@ export function Board({
               targetSet.has(port.id) ||
               hintSet.has(port.id) ||
               marked ||
+              port.id === orderPort ||
               port.id === focusNode
             return (
               <g key={port.id} className={onPickPort ? 'cursor-pointer' : undefined}>
@@ -752,6 +756,24 @@ export function Board({
                       style={{ animation: 'pulse-ring 1.8s ease-out infinite' }}
                     />
                   </>
+                )}
+                {/* The order's destination: a wax seal of a ring, in the red
+                    of the stamp, so the long voyage has somewhere to point
+                    at however far the plan is zoomed out. */}
+                {port.id === orderPort && (
+                  <g aria-label={t('auftrag.sheet.title')}>
+                    <circle cx={p.x} cy={p.y} r={9.5} fill="#8f2a1c" opacity={0.16} />
+                    <circle
+                      cx={p.x}
+                      cy={p.y}
+                      r={7}
+                      fill="none"
+                      stroke="#8f2a1c"
+                      strokeWidth={2}
+                      strokeDasharray="2.2 1.6"
+                    />
+                    <circle cx={p.x + 6} cy={p.y - 6} r={2.6} fill="#8f2a1c" />
+                  </g>
                 )}
                 {hintSet.has(port.id) && !marked && (
                   <circle

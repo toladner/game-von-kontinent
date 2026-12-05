@@ -25,6 +25,13 @@ export interface CargoItem {
    * which is why it is optional rather than false.
    */
   readonly damaged?: boolean
+  /**
+   * Handed over free by the shipper of the Frachtauftrag with this id. The
+   * house's to sell like any other lot — the order only wants *a* lot of the
+   * good at the far end — but if the order fails, this one goes back to the
+   * shipper, or is paid for if it is gone.
+   */
+  readonly auftrag?: string
 }
 
 /**
@@ -137,6 +144,35 @@ export interface PlayerState {
   readonly levyPaidAt: { readonly steuer: number | null; readonly versicherung: number | null }
   /** Only meaningful under Sicht "realistisch". */
   readonly knowledge: PlayerKnowledge
+  /**
+   * A freight order on offer to this house, or taken up by it. One at a
+   * time. Absent on every table that does not play with them.
+   */
+  readonly auftrag?: Frachtauftrag | null
+}
+
+/**
+ * Ein Frachtauftrag: one lot of a good, to be carried to a harbour far away
+ * by a stated hour, for a premium on top of what the lot fetches there.
+ *
+ * Offered on making port, now and then, by a shipper on that quay; taken up
+ * or not before the ship sails again. It is for *a lot of* the good, not for
+ * one particular lot: if the weather takes the one bought for it, another
+ * bought anywhere will do, as long as it arrives in time.
+ */
+export interface Frachtauftrag {
+  /** Stable for the life of the order; seeds the shipper and consignee. */
+  readonly id: string
+  readonly goodId: GoodId
+  /** Where it was offered, and where the good is loaded. */
+  readonly from: PortId
+  readonly to: PortId
+  readonly premium: Money
+  /** The ordinary sailing time from `from` to `to`, quoted with the offer. */
+  readonly sailingMs: number
+  /** World time by which the ship has to have made port at `to`. */
+  readonly deadline: number
+  readonly status: 'angeboten' | 'angenommen'
 }
 
 // ---------------------------------------------------------------------------

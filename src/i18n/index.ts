@@ -1,6 +1,7 @@
 import type { Locale } from './locale'
 import { plural, translator, type Vars } from './t'
 import { ADVICE } from './strings/advice'
+import { AUFTRAG } from './strings/auftrag'
 import { CARDS } from './strings/cards'
 import { FLEET } from './strings/fleet'
 import { GAME } from './strings/game'
@@ -32,6 +33,7 @@ export const STRINGS = {
   ...PIGEON,
   ...TIME,
   ...ADVICE,
+  ...AUFTRAG,
   ...CARDS,
   ...FLEET,
   ...GAME,

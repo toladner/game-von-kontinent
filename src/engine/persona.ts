@@ -812,6 +812,38 @@ export function harbourCharacters(
 }
 
 /**
+ * The shipper who offers a freight order, or the consignee who takes it.
+ *
+ * Seeded from the order, so the same person stands on the quay each time the
+ * order is looked at, on every device, without anybody's face being stored
+ * in the game.
+ */
+export function tradeContact(
+  orderId: string,
+  role: 'befrachter' | 'empfaenger',
+): HarbourCharacter {
+  const s = seedFrom(`${role}:${orderId}`)
+  const [who] = person(s)
+  const titles: Record<typeof role, Localized<Titled>> = {
+    befrachter: {
+      de: { m: 'Befrachter', w: 'Befrachterin' },
+      en: { m: 'Shipper', w: 'Shipper' },
+    },
+    empfaenger: {
+      de: { m: 'Empfänger', w: 'Empfängerin' },
+      en: { m: 'Consignee', w: 'Consignee' },
+    },
+  }
+  return {
+    name: who.name,
+    role: titled(titles[role], who.gender),
+    line: { de: '', en: '' },
+    gender: who.gender,
+    portrait: who.portrait,
+  }
+}
+
+/**
  * The one person who is always on the quay when you tie up.
  *
  * Seeded from the port alone — no round — because the point of a guide is

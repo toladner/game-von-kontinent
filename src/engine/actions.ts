@@ -44,6 +44,12 @@ export type GameAction =
   | { readonly type: 'step'; readonly to: NodeId }
   | { readonly type: 'drawKonjunktur' }
   | { readonly type: 'buy'; readonly goodId: GoodId; readonly by?: string }
+  /** Take up the freight order on offer here, and load a lot for it. */
+  | { readonly type: 'acceptAuftrag'; readonly by?: string }
+  /** Turn the order on offer down, or give up one taken. Free either way. */
+  | { readonly type: 'declineAuftrag'; readonly by?: string }
+  /** Hand the lot over at the order's destination, and be paid for it. */
+  | { readonly type: 'deliverAuftrag'; readonly by?: string }
   | { readonly type: 'sell'; readonly uid: string; readonly by?: string }
   | { readonly type: 'endTurn' }
   /**
@@ -171,7 +177,7 @@ export type GameEvent =
       readonly type: 'paid'
       readonly playerId: string
       readonly amount: Money
-      readonly reason: 'steuer' | 'versicherung' | 'hafengebuehr' | 'entladegeld' | 'schaden'
+      readonly reason: 'steuer' | 'versicherung' | 'hafengebuehr' | 'entladegeld' | 'schaden' | 'vertragsstrafe'
     }
   | {
       readonly type: 'received'
@@ -195,6 +201,43 @@ export type GameEvent =
       readonly playerId: string
       readonly goodId: GoodId
       readonly reason: Localized<string>
+    }
+  /** A shipper on this quay has a freight order for the house. */
+  | {
+      readonly type: 'auftragAngeboten'
+      readonly playerId: string
+      readonly goodId: GoodId
+      readonly to: PortId
+      readonly premium: Money
+    }
+  | {
+      readonly type: 'auftragAngenommen'
+      readonly playerId: string
+      readonly goodId: GoodId
+      readonly to: PortId
+      readonly price: Money
+    }
+  | {
+      readonly type: 'auftragErfuellt'
+      readonly playerId: string
+      readonly goodId: GoodId
+      readonly to: PortId
+      readonly premium: Money
+      /** What the lot itself fetched at the market there. */
+      readonly price: Money
+      /** The lot handed over had met the weather, and the premium was cut. */
+      readonly damaged: boolean
+    }
+  /** The hour passed with the order undelivered, or the house gave it up. */
+  | {
+      readonly type: 'auftragVerfallen'
+      readonly playerId: string
+      readonly goodId: GoodId
+      readonly to: PortId
+      /** Given up by the house rather than run out of time. */
+      readonly aufgegeben: boolean
+      /** The Konventionalstrafe charged for it. */
+      readonly penalty: Money
     }
   /** Erweiterte Konjunktur: weather that cost time rather than goods. */
   | {

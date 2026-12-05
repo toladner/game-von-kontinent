@@ -1,0 +1,448 @@
+import { useMemo, useState } from 'react'
+import { tradeContact } from '@engine/persona'
+import { goodOf, portOf, type EngineContext } from '@engine/context'
+import { exportsAt, sellPriceAt } from '@engine/market'
+import { auftragPenalty, DAMAGED_PREMIUM_RATE, lotForAuftrag } from '@engine/auftraege'
+import { closureAt, courseOrigin, voyageTimesFrom } from '@engine/selectors'
+import {
+  flagship,
+  type Frachtauftrag,
+  type GameState,
+  type PlayerState,
+  type VehicleInstance,
+} from '@engine/state'
+import { bcp47, named } from '@i18n/locale'
+import { useT } from '@app/locale'
+import { GoodIcon } from './GoodIcon'
+import { Emph } from './Emph'
+import { Portrait } from './Portrait'
+import { Sheet, type SheetSnap } from './Sheet'
+import { durationText } from './useNow'
+
+/**
+ * Frachtaufträge, as the merchant meets them: a shipper on the quay with a
+ * lot to send far, a consignee at the far end who has been waiting for it,
+ * and between the two a slip that says what is to be won and what lost.
+ */
+
+/** "Do 18:40" — a deadline days off needs its day as well as its hour. */
+function whenText(at: number, locale: 'de' | 'en'): string {
+  return new Date(at).toLocaleString(bcp47(locale), {
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+/** Whether the lot the shipper handed over is still aboard. */
+function shippersLotAboard(player: PlayerState, auftrag: Frachtauftrag): boolean {
+  return player.fleet.some((v) => v.cargo.some((c) => c.auftrag === auftrag.id))
+}
+
+/**
+ * The terms, as a ledger. Asked for in so many words: what there is to win
+ * and what to lose has to be plain before anybody says yes — so two lines of
+ * figures, signed and coloured, and the time it takes beneath them.
+ */
+export function AuftragSlip({
+  ctx,
+  state,
+  player,
+  auftrag,
+}: {
+  ctx: EngineContext
+  state: GameState
+  player: PlayerState
+  auftrag: Frachtauftrag
+}) {
+  const { t, num, locale } = useT()
+  const good = goodOf(ctx, auftrag.goodId)
+  const to = portOf(ctx, auftrag.to)
+  // What the lot would fetch there today; the market may have moved by the
+  // time she arrives, so it is shown as the market, not as a promise.
+  const market = sellPriceAt(ctx, state, auftrag.to, auftrag.goodId)
+  const strafe = auftragPenalty(ctx, auftrag, true)
+  const lot = auftragPenalty(ctx, auftrag, false) - strafe
+  const offered = auftrag.status === 'angeboten'
+  const aboard = offered || shippersLotAboard(player, auftrag)
+
+  return (
+    <div className="paper-card rounded-[2px] px-3 py-2.5 text-left">
+      <div className="flex items-center gap-2.5">
+        <GoodIcon goodId={good.id} size={38} />
+        <div className="min-w-0 flex-1">
+          <p className="smallcaps press-green text-[15px] leading-tight font-bold">
+            {named(good)[locale]}
+          </p>
+          <p className="text-ink-soft text-[12px] leading-tight">
+            {t('auftrag.slip.to')} <span className="font-semibold">{named(to)[locale]}</span>
+            {offered && (
+              <>
+                {' · '}
+                {t('auftrag.slip.load')} {t('auftrag.slip.free')}
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+
+      <dl className="teletype mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 border-t border-black/15 pt-2 text-[13px]">
+        <dt>{t('auftrag.slip.win')}</dt>
+        <dd className="text-press tnum text-right font-bold">
+          +{num(auftrag.premium + market)}
+        </dd>
+        <dd className="text-ink-faint col-span-2 pl-3 font-sans text-[11.5px] tracking-normal">
+          {t('auftrag.slip.winParts', { premium: num(auftrag.premium), market: num(market) })}
+        </dd>
+        <dt>{t('auftrag.slip.lose')}</dt>
+        <dd className="text-rot tnum text-right font-bold">
+          −{num(aboard ? strafe : strafe + lot)}
+        </dd>
+        <dd className="text-ink-faint col-span-2 pl-3 font-sans text-[11.5px] tracking-normal">
+          {aboard
+            ? t('auftrag.slip.loseParts', { lot: num(lot) })
+            : t('auftrag.slip.loseLot', { penalty: num(strafe), lot: num(lot) })}
+        </dd>
+        <dt className="mt-1">{t('auftrag.slip.sailing')}</dt>
+        <dd className="tnum mt-1 text-right">{durationText(auftrag.sailingMs)}</dd>
+        <dt>{t('auftrag.slip.deadline')}</dt>
+        <dd className="tnum text-right font-semibold">{whenText(auftrag.deadline, locale)}</dd>
+      </dl>
+    </div>
+  )
+}
+
+/** A face on the quay, with role and name, as the Landfall draws the Makler. */
+function Contact({ orderId, role }: { orderId: string; role: 'befrachter' | 'empfaenger' }) {
+  const { locale } = useT()
+  const who = useMemo(() => tradeContact(orderId, role), [orderId, role])
+  return (
+    <>
+      <Portrait traits={who.portrait} size={72} />
+      <p className="smallcaps text-ink-soft mt-1.5 text-[11px]">{who.role[locale]}</p>
+      <p className="display text-lg leading-tight">{who.name}</p>
+    </>
+  )
+}
+
+/**
+ * The shipper's page: opens as the merchant steps ashore in a harbour where
+ * an order is waiting, before the hold and the Angebot.
+ */
+export function AuftragOfferSheet({
+  ctx,
+  state,
+  player,
+  auftrag,
+  snap,
+  onSnap,
+  title,
+  subtitle,
+  accent,
+  onAccept,
+  onDecline,
+}: {
+  ctx: EngineContext
+  state: GameState
+  player: PlayerState
+  auftrag: Frachtauftrag
+  snap: SheetSnap
+  onSnap: (s: SheetSnap) => void
+  title: string
+  subtitle?: string
+  accent?: string
+  onAccept: () => void
+  onDecline: () => void
+}) {
+  const { t, num, locale } = useT()
+  const good = goodOf(ctx, auftrag.goodId)
+  const to = portOf(ctx, auftrag.to)
+  return (
+    <Sheet
+      snap={snap}
+      onSnap={onSnap}
+      title={title}
+      subtitle={subtitle}
+      accent={accent}
+      footer={
+        <div className="flex gap-2">
+          <button className="btn flex-1 text-base" onClick={onDecline}>
+            {t('auftrag.offer.decline')}
+          </button>
+          <button className="btn btn-primary flex-[2] text-base" onClick={onAccept}>
+            {t('auftrag.offer.accept')}
+          </button>
+        </div>
+      }
+    >
+      <div className="anim-fade flex flex-col items-center px-2 text-center">
+        <Contact orderId={auftrag.id} role="befrachter" />
+        <h3 className="display letterpress mt-2 text-2xl leading-tight">
+          {t('auftrag.offer.headline')}
+        </h3>
+        <div className="paper-slip mx-auto mt-2 max-w-sm rounded-sm px-3.5 py-2.5">
+          <p className="text-press text-[15px] leading-relaxed font-semibold">
+            <Emph
+              text={t('auftrag.offer.ask', {
+                good: named(good)[locale],
+                port: named(to)[locale],
+                premium: num(auftrag.premium),
+              })}
+              strong="press-dark font-bold"
+            />
+          </p>
+        </div>
+        <div className="mt-3 w-full max-w-sm">
+          <AuftragSlip ctx={ctx} state={state} player={player} auftrag={auftrag} />
+        </div>
+        <p className="text-ink-faint mx-auto mt-2.5 max-w-sm text-[12px] leading-snug">
+          {t('auftrag.offer.terms')}
+        </p>
+      </div>
+    </Sheet>
+  )
+}
+
+/**
+ * The consignee's page: opens as the merchant steps ashore at the order's
+ * destination. The hand-over is a button, not a thing that happens behind
+ * the merchant's back — it is the moment the long voyage was for.
+ */
+export function AuftragDeliverySheet({
+  ctx,
+  state,
+  player,
+  auftrag,
+  snap,
+  onSnap,
+  title,
+  subtitle,
+  accent,
+  onDeliver,
+  onLater,
+}: {
+  ctx: EngineContext
+  state: GameState
+  player: PlayerState
+  auftrag: Frachtauftrag
+  snap: SheetSnap
+  onSnap: (s: SheetSnap) => void
+  title: string
+  subtitle?: string
+  accent?: string
+  onDeliver: () => void
+  onLater: () => void
+}) {
+  const { t, num, locale } = useT()
+  const good = goodOf(ctx, auftrag.goodId)
+  const lot = lotForAuftrag(flagship(player).cargo, auftrag)
+  const from = portOf(ctx, auftrag.from)
+  const premium = lot?.damaged
+    ? Math.round((auftrag.premium * DAMAGED_PREMIUM_RATE) / 1000) * 1000
+    : auftrag.premium
+  const price = sellPriceAt(ctx, state, auftrag.to, auftrag.goodId)
+
+  return (
+    <Sheet
+      snap={snap}
+      onSnap={onSnap}
+      title={title}
+      subtitle={subtitle}
+      accent={accent}
+      footer={
+        lot ? (
+          <button className="btn btn-primary w-full text-base" onClick={onDeliver}>
+            {t('auftrag.deliver.button')} · +{num(premium + (lot.damaged ? price / 2 : price))}
+          </button>
+        ) : (
+          <button className="btn w-full text-base" onClick={onLater}>
+            {t('auftrag.deliver.later')}
+          </button>
+        )
+      }
+    >
+      <div className="anim-fade flex h-full flex-col items-center justify-center px-2 text-center">
+        <Contact orderId={auftrag.id} role="empfaenger" />
+        <h3 className="display letterpress mt-2 text-2xl leading-tight">
+          {t('auftrag.deliver.headline')}
+        </h3>
+        <div className="paper-slip mx-auto mt-2 max-w-sm rounded-sm px-3.5 py-2.5">
+          <p className="text-press text-[15px] leading-relaxed font-semibold">
+            <Emph
+              text={t(lot ? 'auftrag.deliver.thanks' : 'auftrag.deliver.missing', {
+                good: named(good)[locale],
+                from: named(from)[locale],
+              })}
+              strong="press-dark font-bold"
+            />
+          </p>
+        </div>
+        {lot && (
+          <p className="teletype mt-3 text-[13px]">
+            {t('auftrag.deliver.pay', { premium: num(premium), price: num(price) })}
+          </p>
+        )}
+        {lot?.damaged && (
+          <p className="text-rot mx-auto mt-1.5 max-w-sm text-[12px] leading-snug">
+            {t('auftrag.deliver.damaged')}
+          </p>
+        )}
+      </div>
+    </Sheet>
+  )
+}
+
+/**
+ * The order in hand, wherever the ship is.
+ *
+ * Asked for: which order there is, whether the lot is aboard, and if it is
+ * not, where the nearest one is to be had — each a button to that harbour,
+ * from which a course is one more tap. The destination likewise.
+ */
+export function AuftragSheet({
+  ctx,
+  state,
+  player,
+  auftrag,
+  now,
+  snap,
+  onSnap,
+  onOpenPort,
+  onGiveUp,
+}: {
+  ctx: EngineContext
+  state: GameState
+  player: PlayerState
+  auftrag: Frachtauftrag
+  now: number
+  snap: SheetSnap
+  onSnap: (s: SheetSnap) => void
+  onOpenPort: (portId: string) => void
+  onGiveUp: () => void
+}) {
+  const { t, num, locale } = useT()
+  const [confirming, setConfirming] = useState(false)
+  const good = goodOf(ctx, auftrag.goodId)
+  const to = portOf(ctx, auftrag.to)
+  const ship = flagship(player)
+  const lot = lotForAuftrag(ship.cargo, auftrag)
+  const bound = ship.voyage?.destination === auftrag.to
+
+  // Where a lot is to be had, nearest first, reckoned from where she can
+  // next take a new course — the mark ahead of her if she is at sea.
+  const sources = useMemo(() => {
+    if (lot && !lot.damaged) return []
+    const origin = courseOrigin(state, ship)
+    const asFrom: VehicleInstance = { ...ship, nodeId: origin.node, cameFrom: origin.cameFrom, voyage: null }
+    const times = voyageTimesFrom(ctx, state, asFrom)
+    const lead = Math.max(0, origin.at - state.now)
+    return [...ctx.portsById.keys()]
+      .filter(
+        (p) =>
+          exportsAt(ctx, state, p).includes(auftrag.goodId) &&
+          !closureAt(state, p) &&
+          (p === origin.node || times.has(p)),
+      )
+      .map((p) => ({ portId: p, ms: p === origin.node ? lead : lead + times.get(p)! }))
+      .sort((a, b) => a.ms - b.ms)
+      .slice(0, 3)
+  }, [ctx, state, ship, lot, auftrag.goodId])
+
+  const outOfStock = (state.bankStock[auftrag.goodId] ?? 0) <= 0
+  const penalty = auftragPenalty(ctx, auftrag, shippersLotAboard(player, auftrag))
+
+  return (
+    <Sheet
+      snap={snap}
+      onSnap={onSnap}
+      title={t('auftrag.sheet.title')}
+      subtitle={t('auftrag.sheet.subtitle', { good: named(good)[locale], port: named(to)[locale] })}
+    >
+      <p className="teletype mb-2 text-center text-[13px]">
+        {t('auftrag.sheet.left', { duration: durationText(auftrag.deadline - now) })}
+      </p>
+
+      <AuftragSlip ctx={ctx} state={state} player={player} auftrag={auftrag} />
+
+      <div className="mt-3 space-y-2">
+        <p className="text-[14px] leading-snug">
+          {lot && !lot.damaged
+            ? t('auftrag.sheet.aboard')
+            : lot
+              ? t('auftrag.sheet.aboardDamaged')
+              : t('auftrag.sheet.missing', { good: named(good)[locale] })}
+        </p>
+
+        {sources.length > 0 &&
+          (outOfStock ? (
+            <p className="text-ink-soft text-[13px]">{t('auftrag.sheet.nowhere')}</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {sources.map((s) => (
+                <li key={s.portId}>
+                  <button
+                    className="btn flex w-full items-center justify-between text-[14px]"
+                    onClick={() => onOpenPort(s.portId)}
+                  >
+                    <span className="font-semibold">{named(portOf(ctx, s.portId))[locale]}</span>
+                    <span className="tnum text-ink-soft text-[12px]">
+                      {s.ms > 0 ? durationText(s.ms) : t('auftrag.sheet.here')}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ))}
+
+        <button
+          className="btn btn-primary w-full text-base"
+          onClick={() => onOpenPort(auftrag.to)}
+        >
+          {t('auftrag.sheet.destination')}
+        </button>
+        {bound && (
+          <p className="text-ink-soft text-center text-[12px]">{t('auftrag.sheet.bound')}</p>
+        )}
+
+        <hr className="rule-double mx-auto my-4 w-2/3" />
+        {confirming ? (
+          <button className="btn btn-warn w-full" onClick={onGiveUp}>
+            {t('auftrag.sheet.giveUp.confirm', { penalty: num(penalty) })}
+          </button>
+        ) : (
+          <button className="btn w-full" onClick={() => setConfirming(true)}>
+            {t('auftrag.sheet.giveUp')}
+          </button>
+        )}
+      </div>
+    </Sheet>
+  )
+}
+
+/**
+ * A sealed letter: the order in hand, on the instrument strip.
+ *
+ * Folded paper with a wax seal where the flap meets — a merchant's contract
+ * rather than a quest marker.
+ */
+export function SealGlyph({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" className="shrink-0" aria-hidden>
+      <path
+        d="M3.5 6.5h17v11h-17z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M3.5 6.5l8.5 6.5 8.5-6.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.1"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="13" r="2.6" fill="currentColor" />
+    </svg>
+  )
+}

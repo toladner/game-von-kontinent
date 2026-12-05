@@ -5,6 +5,8 @@ import { hasSeatAt, rememberedTable } from './net'
 import { legalSteps } from '@engine/selectors'
 import { REGELSTAND } from '@engine/regeln'
 import { openingActions } from '@engine/setup'
+import { exportsAt } from '@engine/market'
+import { flagship, type Frachtauftrag } from '@engine/state'
 
 /**
  * Staying logged in.
@@ -437,5 +439,42 @@ describe('a game at one device', () => {
 
     expect(useGame.getState().resume()).toBe(true)
     expect(useGame.getState().state?.config.regeln).toBe(1)
+  })
+})
+
+describe('a freight order at one device', () => {
+  it('names the house when the order is taken up, as every real-time move must', () => {
+    // Caught on the first render: the store stamped the actor onto a fixed
+    // list of moves, the order's were not on it, and "Annehmen" did nothing.
+    useGame.getState().begin(['Ada', 'Bo'], {
+      packId: 'welt',
+      travel: 'echtzeit',
+      minutesPerPip: 30,
+      durationHours: 168,
+      auftraege: true,
+      seed: 'auftrag-lokal',
+    })
+    const truth = useGame.getState().truth!
+    const ship = flagship(truth.players[0]!)
+    const goodId = exportsAt(useGame.getState().ctx, truth, ship.nodeId)[0]!
+    const offer: Frachtauftrag = {
+      id: 'probe',
+      goodId,
+      from: ship.nodeId,
+      to: 'yokohama',
+      premium: 500_000,
+      sailingMs: 3_600_000,
+      deadline: truth.now + 7_200_000,
+      status: 'angeboten',
+    }
+    const withOffer = {
+      ...truth,
+      players: truth.players.map((p, i) => (i === 0 ? { ...p, auftrag: offer } : p)),
+    }
+    useGame.setState({ truth: withOffer, state: withOffer })
+
+    useGame.getState().dispatch({ type: 'acceptAuftrag' })
+    expect(useGame.getState().notice).toBeNull()
+    expect(useGame.getState().truth!.players[0]!.auftrag?.status).toBe('angenommen')
   })
 })

@@ -46,6 +46,8 @@ export interface NewGameOptions {
    * current edition: that is precisely the bug this field exists to stop.
    */
   readonly regeln?: number
+  /** Frachtaufträge on offer in harbour. Real-time play only. */
+  readonly auftraege?: boolean
 }
 
 /**
@@ -68,6 +70,7 @@ const TERMS: { readonly [K in keyof NewGameOptions]-?: true } = {
   preise: true,
   konjunktur: true,
   regeln: true,
+  auftraege: true,
 }
 
 /**
@@ -112,6 +115,7 @@ export function createGame(ctx: EngineContext, options: NewGameOptions = {}): Ga
     ...(options.angebot ? { angebot: options.angebot } : {}),
     ...(options.preise ? { preise: options.preise } : {}),
     ...(options.konjunktur ? { konjunkturMode: options.konjunktur } : {}),
+    ...(options.auftraege ? { auftraege: true } : {}),
     realtime: {
       ...ctx.pack.config.realtime,
       ...(options.minutesPerPip ? { minutesPerPip: options.minutesPerPip } : {}),

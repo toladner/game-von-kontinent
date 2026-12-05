@@ -32,6 +32,7 @@ describe('the terms of a standing table', () => {
       angebot: 'zufaellig',
       preise: 'entfernung',
       konjunktur: 'erweitert',
+      auftraege: true,
     } as const
 
     const state = createGame(ctx, { seed: 'kai', ...asked })

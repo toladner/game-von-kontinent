@@ -30,6 +30,8 @@ export interface GameMeta {
   readonly konjunktur?: 'klassisch' | 'erweitert'
   /** The edition of the rules; absent on tables from before editions, which are 1. */
   readonly regeln?: number
+  /** Frachtaufträge; absent on tables from before them, which have none. */
+  readonly auftraege?: boolean
   readonly packId: string
   readonly createdAt: number
 }
@@ -232,6 +234,7 @@ export async function createOnlineGame(options: {
   angebot?: 'fest' | 'zufaellig'
   preise?: 'fest' | 'entfernung'
   konjunktur?: 'klassisch' | 'erweitert'
+  auftraege?: boolean
   packId?: string
 }): Promise<{ code: string; meta: GameMeta }> {
   const res = await fetch('/api/games', {

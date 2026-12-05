@@ -401,6 +401,12 @@ export interface RuleConfig {
    * is the deck and the two would otherwise read alike.
    */
   readonly konjunkturMode: KonjunkturMode
+  /**
+   * Frachtaufträge: now and then, on making port, a shipper offers a lot to
+   * carry somewhere far away for a premium. Real-time play only. Absent on
+   * every table opened before they existed, which is to say off.
+   */
+  readonly auftraege?: boolean
   readonly angebot: AngebotMode
   /**
    * 'fest'       - one printed Verkaufspreis, good the world over.

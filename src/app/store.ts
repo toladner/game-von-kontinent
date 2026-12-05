@@ -48,6 +48,7 @@ interface SaveFile {
   joinPolicy?: JoinPolicy
   /** The edition of the rules; absent on saves from before editions, which are 1. */
   regeln?: number
+  auftraege?: boolean
   readonly actions: GameAction[]
 }
 
@@ -69,6 +70,8 @@ export interface BeginOptions {
   readonly preise?: PreisMode
   /** 'erweitert' adds storms, regional weather and pirates to the deck. */
   readonly konjunktur?: KonjunkturMode
+  /** Frachtaufträge on offer in harbour. Real-time play only. */
+  readonly auftraege?: boolean
   /**
    * Whether the table takes latecomers.
    *
@@ -297,6 +300,8 @@ const NOTEWORTHY: ReadonlySet<GameEvent['type']> = new Set([
   'weatherSet',
   'playerJoined',
   'telegramm',
+  'auftragErfuellt',
+  'auftragVerfallen',
   'gameOver',
 ])
 
@@ -399,6 +404,39 @@ function describe(
           good: goodOf(event.goodId),
           price: money(event.price),
         }),
+      )
+    // An offer is a word on the quay between a shipper and one merchant; the
+    // page that opens in harbour says it, and the paper has no business
+    // printing what the other houses were offered and turned down.
+    case 'auftragAngeboten':
+      return null
+    case 'auftragAngenommen':
+      return line(
+        say('log.auftragAngenommen', {
+          name: nameOf(event.playerId),
+          good: goodOf(event.goodId),
+          port: portOf(event.to),
+        }),
+      )
+    case 'auftragErfuellt':
+      return line(
+        say('log.auftragErfuellt', {
+          name: nameOf(event.playerId),
+          good: goodOf(event.goodId),
+          port: portOf(event.to),
+          premium: money(event.premium),
+        }),
+        'gut',
+      )
+    case 'auftragVerfallen':
+      return line(
+        say(event.aufgegeben ? 'log.auftragAufgegeben' : 'log.auftragVerfallen', {
+          name: nameOf(event.playerId),
+          good: goodOf(event.goodId),
+          port: portOf(event.to),
+          penalty: money(event.penalty),
+        }),
+        'schlecht',
       )
     case 'sold': {
       const label =
@@ -681,6 +719,7 @@ export const useGame = create<Store>((set, get) => ({
       ...(options.angebot ? { angebot: options.angebot } : {}),
       ...(options.preise ? { preise: options.preise } : {}),
       ...(options.konjunktur ? { konjunktur: options.konjunktur } : {}),
+      ...(options.auftraege ? { auftraege: true } : {}),
       actions: [],
     }
     // A real-time table needs a first stroke of the clock to reckon from.
@@ -729,6 +768,7 @@ export const useGame = create<Store>((set, get) => ({
       // `createOnlineGame` without it and played the printed 27 whatever the
       // host had picked. The server now keeps it in `meta` like the rest.
       konjunktur: options.konjunktur ?? 'klassisch',
+      auftraege: options.auftraege ?? false,
       packId: options.packId ?? DEFAULT_PACK_ID,
     })
     get().join(code, who.name, who.gender)
@@ -883,6 +923,9 @@ export const useGame = create<Store>((set, get) => ({
       'sendPigeon',
       'collectMail',
       'writeNote',
+      'acceptAuftrag',
+      'declineAuftrag',
+      'deliverAuftrag',
     ] as const
     type ActorAction = Extract<GameAction, { type: (typeof NAMES_AN_ACTOR)[number] }>
     const namesAnActor = (a: GameAction): a is ActorAction =>

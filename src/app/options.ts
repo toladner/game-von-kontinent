@@ -52,6 +52,8 @@ export type Preise = 'fest' | 'entfernung'
  * 'erweitert' - and storms, regional booms and slumps, pirates, local dues.
  */
 export type Konjunktur = 'klassisch' | 'erweitert'
+/** Frachtaufträge, as the setup screen offers them. */
+export type Auftraege = 'mit' | 'ohne'
 
 export interface GameOptions {
   readonly mode: GameMode
@@ -73,6 +75,8 @@ export interface GameOptions {
   readonly angebot: Angebot
   readonly preise: Preise
   readonly konjunktur: Konjunktur
+  /** Only offered for real-time play; dice games never have orders. */
+  readonly auftraege: Auftraege
   readonly joinPolicy: JoinPolicy
   /** Only for joining: the code of a running game. */
   readonly joinCode: string
@@ -92,6 +96,9 @@ export const DEFAULT_OPTIONS: GameOptions = {
   angebot: 'fest',
   preise: 'fest',
   konjunktur: 'klassisch',
+  // On by default: a new table on the clock should have something to sail
+  // far for. Tables opened before orders existed stay without them.
+  auftraege: 'mit',
   joinPolicy: 'nur-zu-beginn',
   joinCode: '',
 }
@@ -124,6 +131,7 @@ export function optionsOf(state: GameState): GameOptions {
     angebot: state.config.angebot,
     preise: state.config.preise,
     konjunktur: state.config.konjunkturMode,
+    auftraege: state.config.auftraege ? 'mit' : 'ohne',
     joinPolicy: state.joinPolicy,
   }
 }
@@ -148,6 +156,7 @@ export function settingsOf(options: GameOptions): TableSettings {
     angebot: options.angebot,
     preise: options.preise,
     konjunktur: options.konjunktur,
+    auftraege: options.travel === 'echtzeit' && options.auftraege === 'mit',
   }
 }
 
@@ -213,6 +222,8 @@ export const CAPABILITIES: Record<string, Capability> = {
   'preise:entfernung': { ready: true, note: null },
   'konjunktur:klassisch': { ready: true, note: null },
   'konjunktur:erweitert': { ready: true, note: null },
+  'auftraege:mit': { ready: true, note: null },
+  'auftraege:ohne': { ready: true, note: null },
 }
 
 export function isReady(key: string): boolean {

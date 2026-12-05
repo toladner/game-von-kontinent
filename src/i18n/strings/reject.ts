@@ -109,6 +109,18 @@ export const REJECT = {
     de: 'Die Exportbank hat keine Karte mehr davon.',
     en: 'The Export Bank has no more of those.',
   },
+  'reject.noAuftrag': {
+    de: 'Hier liegt kein Auftrag für Sie vor.',
+    en: 'There is no order for you here.',
+  },
+  'reject.auftragElsewhere': {
+    de: 'Abzuliefern ist im Bestimmungshafen, und erst nach dem Festmachen.',
+    en: 'It is delivered at the port of destination, once the ship is tied up.',
+  },
+  'reject.auftragNoLot': {
+    de: 'Kein Posten der Ware an Bord — Ersatz gilt, er muß nur gekauft sein.',
+    en: 'No lot of the good aboard — any lot will do, but one has to be bought.',
+  },
   'reject.insufficientFunds': {
     de: 'Die Barmittel reichen nicht.',
     en: 'There is not enough cash.',

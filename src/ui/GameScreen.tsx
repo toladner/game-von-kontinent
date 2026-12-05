@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { Board } from './Board'
 import { PortSheet, MarketReport, PortPreviewSheet } from './PortPanel'
+import { AuftragSheet, SealGlyph } from './Auftrag'
 import { KonjunkturSlip } from './Cards'
 import { Portrait, PortraitRing } from './Portrait'
 import { PlayerHUD, useCountUp } from './PlayerHUD'
@@ -51,6 +52,7 @@ type SheetKind =
   | 'nachrichten'
   | 'vorschau'
   | 'einstellungen'
+  | 'auftrag'
   | null
 
 export function GameScreen() {
@@ -185,7 +187,7 @@ export function GameScreen() {
   const open = (k: SheetKind) => {
     setKind(k)
     // Buying and selling wants the whole sheet; the news wants room to read.
-    setSnap(k === 'port' || k === 'nachrichten' ? 'full' : 'peek')
+    setSnap(k === 'port' || k === 'nachrichten' || k === 'auftrag' ? 'full' : 'peek')
     if (k === 'nachrichten') {
       setNewsMark(newsSeen)
       markNewsRead()
@@ -257,6 +259,7 @@ export function GameScreen() {
         coursePlayerId={player.id}
         markedPort={marked?.portId ?? null}
         markNonce={marked?.nonce ?? 0}
+        orderPort={player.auftrag?.status === 'angenommen' ? player.auftrag.to : null}
         {...(realtime
           ? {
               // A tap opens the harbour rather than committing to it. A long
@@ -331,6 +334,22 @@ export function GameScreen() {
                 )
               )}
             </Cell>
+
+            {/* Der Frachtauftrag, solange einer läuft: was er verlangt und
+                wieviel Zeit bleibt, einen Druck entfernt. */}
+            {player.auftrag?.status === 'angenommen' && (
+              <Cell
+                label={t('auftrag.strip', {
+                  duration: roughDuration(player.auftrag.deadline - now),
+                })}
+                onOpen={() => open('auftrag')}
+              >
+                <SealGlyph />
+                <span className="tnum text-[12px] leading-none font-bold">
+                  {roughDuration(player.auftrag.deadline - now)}
+                </span>
+              </Cell>
+            )}
 
             {/* Die Konjunktur steht neben der Zeitung, weil sie dasselbe ist:
                 was die Welt gerade macht. Erst danach kommt, was das eigene
@@ -426,6 +445,9 @@ export function GameScreen() {
           onSnap={close}
           onBuy={(goodId) => dispatch({ type: 'buy', goodId })}
           onSell={(uid) => dispatch({ type: 'sell', uid })}
+          onAcceptAuftrag={() => dispatch({ type: 'acceptAuftrag' })}
+          onDeclineAuftrag={() => dispatch({ type: 'declineAuftrag' })}
+          onDeliverAuftrag={() => dispatch({ type: 'deliverAuftrag' })}
           onLeave={() => dispatch({ type: 'endTurn' })}
           // Real-time play ends the walk at the chart, not at a gangway.
           onShowMap={realtime ? () => close('closed') : undefined}
@@ -535,6 +557,28 @@ export function GameScreen() {
           onSnap={close}
           onLeave={leave}
           onAbandon={abandon}
+        />
+      )}
+
+      {kind === 'auftrag' && player.auftrag?.status === 'angenommen' && (
+        <AuftragSheet
+          ctx={ctx}
+          state={state}
+          player={player}
+          auftrag={player.auftrag}
+          now={now}
+          snap={snap}
+          onSnap={close}
+          onOpenPort={(to) => {
+            setPreview(to)
+            setMarked((m) => ({ portId: to, nonce: (m?.nonce ?? 0) + 1 }))
+            setKind('vorschau')
+            setSnap('peek')
+          }}
+          onGiveUp={() => {
+            dispatch({ type: 'declineAuftrag' })
+            setKind(null)
+          }}
         />
       )}
 

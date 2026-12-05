@@ -25,6 +25,7 @@ import { goodOf, portOf } from '@engine/context'
 import type { EngineContext } from '@engine/context'
 import { flagship, type GameState, type PlayerState, type VehicleInstance } from '@engine/state'
 import { Warenkarte } from './Cards'
+import { AuftragDeliverySheet, AuftragOfferSheet } from './Auftrag'
 import { CargoHold } from './Cargo'
 import { Emph } from './Emph'
 import { Portrait } from './Portrait'
@@ -105,6 +106,9 @@ export function PortSheet({
   onShowMap,
   followTab,
   onTabChange,
+  onAcceptAuftrag,
+  onDeclineAuftrag,
+  onDeliverAuftrag,
 }: {
   ctx: EngineContext
   state: GameState
@@ -114,6 +118,10 @@ export function PortSheet({
   onSnap: (s: SheetSnap) => void
   onBuy: (goodId: number) => void
   onSell: (uid: string) => void
+  /** Frachtaufträge: absent where nobody here may act on one. */
+  onAcceptAuftrag?: () => void
+  onDeclineAuftrag?: () => void
+  onDeliverAuftrag?: () => void
   onLeave: () => void
   /** The gangway is down but nobody has stepped ashore yet. */
   greeting: boolean
@@ -200,6 +208,11 @@ export function PortSheet({
   const laden = flagship(player).cargo.length > 0
   const empty = leavingEmptyHanded(ctx, state, player, portId)
   const [confirmEmpty, setConfirmEmpty] = useState(false)
+  /** A consignee told "not yet": the walk goes on without the hand-over. */
+  const [laterFor, setLaterFor] = useState<string | null>(null)
+  /** A lot meant for the order, tapped once: the next tap sells it. */
+  const [confirmSell, setConfirmSell] = useState<string | null>(null)
+  const auftrag = player.auftrag ?? null
   // Buying something takes the warning away again.
   useEffect(() => {
     if (!empty) setConfirmEmpty(false)
@@ -222,6 +235,57 @@ export function PortSheet({
         <Landfall ctx={ctx} state={state} player={player} portId={portId} guide={guide} />
       </Sheet>
     )
+  }
+
+  /*
+   * A Frachtauftrag comes before the ledgers, as the Makler does: the person
+   * it concerns is standing on the quay when the merchant steps ashore. The
+   * hand-over first — it is what the voyage was for — then an offer.
+   */
+  const page = {
+    title: named(port)[locale],
+    subtitle: country && named(country)[locale],
+    accent: color.ink,
+    snap,
+    onSnap,
+  }
+  if (auftrag && !following) {
+    if (
+      auftrag.status === 'angenommen' &&
+      auftrag.to === portId &&
+      laterFor !== auftrag.id &&
+      onDeliverAuftrag
+    ) {
+      return (
+        <AuftragDeliverySheet
+          ctx={ctx}
+          state={state}
+          player={player}
+          auftrag={auftrag}
+          {...page}
+          onDeliver={onDeliverAuftrag}
+          onLater={() => setLaterFor(auftrag.id)}
+        />
+      )
+    }
+    if (
+      auftrag.status === 'angeboten' &&
+      auftrag.from === portId &&
+      onAcceptAuftrag &&
+      onDeclineAuftrag
+    ) {
+      return (
+        <AuftragOfferSheet
+          ctx={ctx}
+          state={state}
+          player={player}
+          auftrag={auftrag}
+          {...page}
+          onAccept={onAcceptAuftrag}
+          onDecline={onDeclineAuftrag}
+        />
+      )
+    }
   }
 
   return (
@@ -343,14 +407,30 @@ export function PortSheet({
             <div className="stagger space-y-2">
               {quotes.map((q) => {
                 const elsewhere = sellDestinations(ctx, state, player, q.item, 2)
+                // Asked for: a lot the order needs is marked plainly, and
+                // selling it takes a second tap. It may be sold — another can
+                // be bought for the order — but never by accident.
+                const reserved =
+                  auftrag?.status === 'angenommen' && q.item.goodId === auftrag.goodId
+                const asking = reserved && confirmSell === q.item.uid
                 return (
                   <div key={q.item.uid} className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
+                      {reserved && (
+                        <p className="text-rot smallcaps mb-1 flex items-center gap-1.5 text-[11px] font-bold tracking-wide">
+                          <span className="stamp text-[10px]" aria-hidden>
+                            {t('auftrag.sheet.title')}
+                          </span>
+                          {t('auftrag.sell.reserved', {
+                            port: named(portOf(ctx, auftrag.to))[locale],
+                          })}
+                        </p>
+                      )}
                       <Warenkarte
                         good={goodOf(ctx, q.item.goodId)}
                         price={q.price}
                         tone={q.profit >= 0 ? 'gut' : 'schlecht'}
-                        action={t('port.sell.action')}
+                        action={asking ? t('auftrag.sell.confirm') : t('port.sell.action')}
                         sublabel={
                           // Havarie first: it halves whatever the sale would
                           // otherwise have been, so it is the fact that
@@ -368,7 +448,11 @@ export function PortSheet({
                                   amount: num(Math.abs(q.profit)),
                                 })
                         }
-                        onClick={() => onSell(q.item.uid)}
+                        onClick={() => {
+                          if (reserved && !asking) return setConfirmSell(q.item.uid)
+                          setConfirmSell(null)
+                          onSell(q.item.uid)
+                        }}
                       />
                       {q.kind === 'ueberfluss' && elsewhere.length > 0 && (
                         <p className="text-ink-soft mt-1 text-[12px] leading-snug">
