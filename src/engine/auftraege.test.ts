@@ -308,3 +308,26 @@ describe('Frachtaufträge: the hand-over', () => {
     expect(done.events.some((e) => e.type === 'auftragErfuellt')).toBe(true)
   })
 })
+
+describe('Frachtaufträge brought in mid-season', () => {
+  it('begin from that moment on, and move nothing behind it', () => {
+    // Asked for on a live table: switching the term on would re-deal every
+    // port call already made, so it is an action with a place in the log.
+    const s = table('spaeter', false)
+    const on = act(s, { type: 'enableAuftraege' })
+    expect(on.state.config.auftraege).toBe(true)
+    expect(on.events.some((e) => e.type === 'auftraegeEnabled')).toBe(true)
+    const season = (t: GameState) => JSON.stringify({ ...t, config: null, seq: 0 })
+    expect(season(on.state)).toBe(season(s))
+
+    // And the next harbours may now have one.
+    let t = withShip(on.state, { portCalls: 5 })
+    let offered = false
+    for (const port of [...ctx.portsById.keys()].slice(0, 40)) {
+      if (auftragOnArrival(ctx, t, ada(t), port)) offered = true
+    }
+    expect(offered).toBe(true)
+    t = on.state
+    expect(act(t, { type: 'enableAuftraege' }).events[0]?.type).toBe('rejected')
+  })
+})

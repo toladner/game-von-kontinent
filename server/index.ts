@@ -763,7 +763,7 @@ export class GameRoom {
     }
     // The terms of the table are the host's, whosever turn it is — and this
     // one is not a move, so no turn order applies to it.
-    if (action.type === 'adoptRules') {
+    if (action.type === 'adoptRules' || action.type === 'enableAuftraege') {
       if (state.hostId !== playerId) return msg('reject.hostConfigures')
       return null
     }

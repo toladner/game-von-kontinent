@@ -109,6 +109,14 @@ export const REJECT = {
     de: 'Die Exportbank hat keine Karte mehr davon.',
     en: 'The Export Bank has no more of those.',
   },
+  'reject.auftraegeRealtimeOnly': {
+    de: 'Frachtaufträge gibt es nur, wenn die Schiffe auf der Uhr fahren.',
+    en: 'Freight orders only come with ships sailing on the clock.',
+  },
+  'reject.auftraegeAlreadyOn': {
+    de: 'An diesem Tisch gibt es schon Frachtaufträge.',
+    en: 'This table already has freight orders.',
+  },
   'reject.noAuftrag': {
     de: 'Hier liegt kein Auftrag für Sie vor.',
     en: 'There is no order for you here.',

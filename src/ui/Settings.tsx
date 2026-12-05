@@ -43,12 +43,16 @@ export function SettingsSheet({
   const [confirming, setConfirming] = useState(false)
   const [draft, setDraft] = useState<GameOptions | null>(null)
   const [adopting, setAdopting] = useState(false)
+  const [ordering, setOrdering] = useState(false)
   const reconfigure = useGame((s) => s.reconfigure)
   const dispatch = useGame((s) => s.dispatch)
   const realtime = state.config.travel === 'echtzeit'
   const isHost = net !== null && net.playerId === state.hostId
   /** A table opened under an older edition, with a newer one available. */
   const behind = state.phase !== 'lobby' && state.config.regeln < REGELSTAND
+  /** A season on the clock that sat down before freight orders existed. */
+  const withoutOrders =
+    state.phase !== 'lobby' && state.config.travel === 'echtzeit' && !state.config.auftraege
 
   return (
     <Sheet snap={snap} onSnap={onSnap} title={t('settings.title')} subtitle={t('settings.subtitle')}>
@@ -146,6 +150,32 @@ export function SettingsSheet({
                 it changes the game under five other houses who did not press
                 anything — the paper announces it to all of them afterwards.
               */}
+              {/* Freight orders, the same way and for the same reason: an
+                  action with a place in the log, so they begin at the next
+                  harbour and nothing already sailed is dealt again. */}
+              {withoutOrders && (
+                <>
+                  <hr className="rule-double mx-auto my-5 w-2/3" />
+                  {ordering ? (
+                    <button
+                      className="btn btn-primary w-full"
+                      onClick={() => {
+                        dispatch({ type: 'enableAuftraege' })
+                        setOrdering(false)
+                      }}
+                    >
+                      {t('settings.auftraege.confirm')}
+                    </button>
+                  ) : (
+                    <button className="btn w-full" onClick={() => setOrdering(true)}>
+                      {t('settings.auftraege')}
+                    </button>
+                  )}
+                  <p className="text-ink-faint mt-1.5 text-[12px] leading-snug">
+                    {t('settings.auftraege.hint')}
+                  </p>
+                </>
+              )}
               {behind && (
                 <>
                   <hr className="rule-double mx-auto my-5 w-2/3" />

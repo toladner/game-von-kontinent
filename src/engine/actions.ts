@@ -40,6 +40,8 @@ export type GameAction =
    * a different hat.
    */
   | { readonly type: 'adoptRules'; readonly regeln: number }
+  /** Frachtaufträge from this moment on, on a table opened without them. */
+  | { readonly type: 'enableAuftraege' }
   | { readonly type: 'roll' }
   | { readonly type: 'step'; readonly to: NodeId }
   | { readonly type: 'drawKonjunktur' }
@@ -124,6 +126,7 @@ export type GameEvent =
   | { readonly type: 'gameStarted' }
   /** The table has taken up a later edition of the rules; the log says when. */
   | { readonly type: 'rulesAdopted'; readonly regeln: number }
+  | { readonly type: 'auftraegeEnabled' }
   | {
       readonly type: 'setSail'
       readonly playerId: string

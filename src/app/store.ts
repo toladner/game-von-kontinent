@@ -564,6 +564,9 @@ function describe(
       )
     case 'rulesAdopted':
       return null
+    // Everybody's news: every house may be offered one from now on.
+    case 'auftraegeEnabled':
+      return line(say('log.auftraegeEnabled'), 'wichtig', [])
     case 'gameOver':
       return line(say('log.gameOver'), 'wichtig', [])
     default:

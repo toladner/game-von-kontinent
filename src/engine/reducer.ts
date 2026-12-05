@@ -988,6 +988,7 @@ export function applyAction(
   // Not a move within the game but a change to the game the moves are in, so
   // it stands with join and start rather than under the turn order.
   if (action.type === 'adoptRules') return applyAdoptRules(ctx, state, action)
+  if (action.type === 'enableAuftraege') return applyEnableAuftraege(state)
   // Above the lobby check on purpose: waiting for the table to fill is
   // exactly when there is something to say.
   if (action.type === 'telegramm') return applyTelegramm(state, action)
@@ -1986,6 +1987,25 @@ function applyAdoptRules(
     state: draft as GameState,
     events: [{ type: 'rulesAdopted', regeln: stand.regeln }],
   }
+}
+
+/**
+ * Freight orders on a table that sat down without them.
+ *
+ * Not a term, for the same reason the rules are not: switching the term on
+ * would have shippers standing on quays the houses have already left, and
+ * every past port call would be re-dealt. As an action it has a place in the
+ * log, so offers begin with the next harbour made and nothing behind it
+ * moves. Forwards only; there is no taking them away again mid-season, with
+ * orders already under way.
+ */
+function applyEnableAuftraege(state: GameState): ActionResult {
+  if (state.config.travel !== 'echtzeit') return reject(state, 'reject.auftraegeRealtimeOnly')
+  if (state.config.auftraege) return reject(state, 'reject.auftraegeAlreadyOn')
+  const draft = draftOf(state)
+  draft.seq += 1
+  draft.config = { ...draft.config, auftraege: true }
+  return { state: draft as GameState, events: [{ type: 'auftraegeEnabled' }] }
 }
 
 /**

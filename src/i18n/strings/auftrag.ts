@@ -113,6 +113,16 @@ export const AUFTRAG = {
     de: '{name} gibt einen Auftrag auf: {good} nach {port}. Vertragsstrafe {penalty}.',
     en: '{name} gives up an order: {good} to {port}. Penalty {penalty}.',
   },
+  'log.auftraegeEnabled': {
+    de: 'Ab sofort bieten Befrachter in den Häfen Frachtaufträge an.',
+    en: 'From now on, shippers in harbour offer freight orders.',
+  },
+  'settings.auftraege': { de: 'Frachtaufträge einführen', en: 'Bring in freight orders' },
+  'settings.auftraege.confirm': { de: 'Ab jetzt mit Aufträgen', en: 'With orders from now on' },
+  'settings.auftraege.hint': {
+    de: 'Befrachter bieten dann ab und zu einen Posten für einen fernen Hafen an, mit Frist, Prämie und Vertragsstrafe. Gilt ab dem nächsten Hafen — der bisherige Verlauf bleibt unangetastet.',
+    en: 'Shippers will then now and then offer a lot for a distant port, with a deadline, a premium and a penalty. It holds from the next harbour on — the season so far is untouched.',
+  },
   'log.paid.vertragsstrafe': { de: 'Vertragsstrafe', en: 'contract penalty' },
   'auftrag.slip.penalty': { de: 'Vertragsstrafe', en: 'Penalty if missed' },
 
