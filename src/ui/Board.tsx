@@ -785,50 +785,46 @@ export function Board({
                     />
                   </>
                 )}
-                {/* An order's destination: a wax seal of a ring, in the colour
-                    of the house that has to get there, so a long voyage has
-                    somewhere to point at however far the plan is zoomed out.
-                    Two houses bound for the same harbour get a ring each,
-                    one outside the other, and their seals side by side. */}
-                {/* The open board: the same seal, but white — nobody's yet,
-                    anybody's who gets there first. */}
-                {port.id === openOrderPort && (
-                  <g aria-label={t('auftrag.open.title')}>
-                    <circle cx={p.x} cy={p.y} r={9.5} fill="#ffffff" opacity={0.3} />
-                    <circle
-                      cx={p.x}
-                      cy={p.y}
-                      r={7}
-                      fill="none"
-                      stroke="#ffffff"
-                      strokeWidth={2}
-                      strokeDasharray="2.2 1.6"
-                    />
-                    <circle cx={p.x + 6} cy={p.y - 6} r={2.6} fill="#ffffff" />
-                  </g>
-                )}
-                {(ordersAt.get(port.id) ?? []).map((ink, i) => (
-                  <g key={i} aria-label={t('auftrag.sheet.title')}>
-                    {i === 0 && <circle cx={p.x} cy={p.y} r={9.5} fill={ink} opacity={0.14} />}
-                    <circle
-                      cx={p.x}
-                      cy={p.y}
-                      r={7 + i * 3}
-                      fill="none"
-                      stroke={ink}
-                      strokeWidth={2}
-                      strokeDasharray="2.2 1.6"
-                    />
-                    <circle
-                      cx={p.x + 6 + i * 5}
-                      cy={p.y - 6 - i * 1.5}
-                      r={2.6}
-                      fill={ink}
-                      stroke="#f4ecd8"
-                      strokeWidth={0.6}
-                    />
-                  </g>
-                ))}
+                {/* Frachtaufträge: a house flag on a mast over the harbour,
+                    in the colour of each house bound there, one under the
+                    other. The open board's order flies a white one — nobody's
+                    yet, anybody's who gets there first. */}
+                {(() => {
+                  const flags = [
+                    ...(port.id === openOrderPort ? [{ ink: '#fbf8ef', open: true }] : []),
+                    ...(ordersAt.get(port.id) ?? []).map((ink) => ({ ink, open: false })),
+                  ]
+                  if (flags.length === 0) return null
+                  const top = p.y - 8 - flags.length * 5.5
+                  return (
+                    <g>
+                      <line
+                        x1={p.x}
+                        y1={p.y}
+                        x2={p.x}
+                        y2={top - 0.6}
+                        stroke="#2a2118"
+                        strokeWidth={0.8}
+                        strokeLinecap="round"
+                      />
+                      {flags.map((f, i) => {
+                        const y = top + i * 5.5
+                        return (
+                          <path
+                            key={i}
+                            aria-label={t(f.open ? 'auftrag.open.title' : 'auftrag.sheet.title')}
+                            d={`M${p.x} ${y}h9l-2.6 2.3l2.6 2.3h-9z`}
+                            fill={f.ink}
+                            stroke="#2a2118"
+                            strokeOpacity={f.open ? 0.45 : 0.25}
+                            strokeWidth={0.5}
+                            strokeLinejoin="round"
+                          />
+                        )
+                      })}
+                    </g>
+                  )
+                })()}
                 {hintSet.has(port.id) && !marked && (
                   <circle
                     cx={p.x}
