@@ -261,6 +261,38 @@ describe('a table that will not have us', () => {
     }
   })
 
+  it('lays a new line when the old one has gone quiet without a word', async () => {
+    // A phone back from the pocket: the socket still reads as open, but the
+    // server's moves stopped reaching it, a ship's arrival among them.
+    const socket = await asking()
+    vi.useFakeTimers()
+    try {
+      const before = TalkingSocket.made
+      window.dispatchEvent(new Event('online'))
+      expect(socket.sent.some((s) => JSON.parse(s).t === 'ping')).toBe(true)
+      vi.advanceTimersByTime(6_000)
+      expect(TalkingSocket.made - before).toBe(1)
+      expect(socket.closed).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps a line that answers', async () => {
+    const socket = await asking()
+    vi.useFakeTimers()
+    try {
+      const before = TalkingSocket.made
+      window.dispatchEvent(new Event('online'))
+      socket.say({ t: 'pong' })
+      vi.advanceTimersByTime(6_000)
+      expect(TalkingSocket.made - before).toBe(0)
+      expect(socket.closed).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('lets the refused watch instead, with no seat', async () => {
     const socket = await asking()
     socket.say({ t: 'error', reason: REFUSAL })

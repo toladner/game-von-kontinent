@@ -288,11 +288,20 @@ export async function tableInfo(code: string): Promise<TableLookup> {
   }
 }
 
+/** How often an idle line is asked whether it is still there. */
+const BEAT_MS = 25_000
+/** How long a line may stay silent after being asked before it counts as dead. */
+const ANSWER_MS = 5_000
+
 export class Session {
   private socket: WebSocket | null = null
   private closedByUs = false
   private retry = 0
   private timer: ReturnType<typeof setTimeout> | null = null
+  private beat: ReturnType<typeof setInterval> | null = null
+  /** Messages heard so far: a count, so two in the same millisecond still differ. */
+  private heard = 0
+  private watching = false
 
   constructor(
     readonly code: string,
@@ -350,6 +359,7 @@ export class Session {
 
     socket.addEventListener('message', (event) => {
       if (!current()) return
+      this.heard++
       let message: ServerMessage
       try {
         message = JSON.parse(String(event.data)) as ServerMessage
@@ -393,6 +403,62 @@ export class Session {
     }
     socket.addEventListener('close', dropped)
     socket.addEventListener('error', dropped)
+    this.watch()
+  }
+
+  /*
+   * A line can die without saying so. A phone put in a pocket, or moved from
+   * the wifi to the mobile network, keeps a socket that reads as open and
+   * never hears another word — so a ship could make port on the server and
+   * sail on for ever on the screen. The line is asked now and then, and every
+   * time the app comes back into view, and one that does not answer is laid
+   * again; the `welcome` that follows brings back everything missed.
+   */
+  private watch(): void {
+    if (this.watching) return
+    this.watching = true
+    this.beat = setInterval(() => this.probe(), BEAT_MS)
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.onVisible)
+    }
+    if (typeof window !== 'undefined') window.addEventListener('online', this.onOnline)
+  }
+
+  private unwatch(): void {
+    this.watching = false
+    if (this.beat) clearInterval(this.beat)
+    this.beat = null
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.onVisible)
+    }
+    if (typeof window !== 'undefined') window.removeEventListener('online', this.onOnline)
+  }
+
+  private readonly onVisible = () => {
+    if (document.visibilityState === 'visible') this.probe()
+  }
+
+  private readonly onOnline = () => this.probe()
+
+  private probe(): void {
+    const socket = this.socket
+    if (this.closedByUs || this.timer || socket?.readyState !== WebSocket.OPEN) return
+    const asked = this.heard
+    try {
+      socket.send(JSON.stringify({ t: 'ping' }))
+    } catch {
+      // A send that throws is a line already gone; the check below lays it again.
+    }
+    setTimeout(() => {
+      if (this.closedByUs || this.socket !== socket || this.heard > asked) return
+      // Lay a fresh line at once; the old one's last words are ignored.
+      this.connect()
+      try {
+        socket.close()
+      } catch {
+        // Nothing to close.
+      }
+    }, ANSWER_MS)
   }
 
   send(action: GameAction): boolean {
@@ -434,6 +500,7 @@ export class Session {
 
   close(): void {
     this.closedByUs = true
+    this.unwatch()
     if (this.timer) clearTimeout(this.timer)
     this.socket?.close()
     this.socket = null
