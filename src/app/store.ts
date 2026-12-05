@@ -792,9 +792,22 @@ export const useGame = create<Store>((set, get) => ({
         set({ state: view, truth: null })
       },
 
-      onAppend: (actions) => {
+      onAppend: (incoming, from) => {
         const current = get().state
         if (!current) return
+        /*
+         * The server says where in its log each batch begins. Whatever we
+         * already hold is dropped rather than applied twice; a batch that
+         * starts beyond our end means moves went missing, and the only
+         * honest answer to that is the whole table again.
+         */
+        const known = folded?.actions.length ?? from
+        if (from > known) {
+          session?.resync()
+          return
+        }
+        const actions = incoming.slice(known - from)
+        if (actions.length === 0) return
         folded?.actions.push(...actions)
         let next = current
         const fresh: LogLine[] = []

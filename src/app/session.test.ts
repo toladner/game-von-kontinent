@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useGame } from './store'
 import { hasSeatAt, rememberedTable } from './net'
 import { legalSteps } from '@engine/selectors'
 import { REGELSTAND } from '@engine/regeln'
+import { openingActions } from '@engine/setup'
 
 /**
  * Staying logged in.
@@ -85,12 +86,15 @@ describe('a table that will not have us', () => {
   class TalkingSocket {
     static readonly OPEN = 1
     static last: TalkingSocket | null = null
+    static made = 0
     readyState = TalkingSocket.OPEN
+    closed = false
     sent: string[] = []
     private listeners = new Map<string, ((e: unknown) => void)[]>()
 
     constructor() {
       TalkingSocket.last = this
+      TalkingSocket.made++
       // The real socket opens a tick later; a microtask is near enough, and
       // it lets `connect` attach its listeners first.
       queueMicrotask(() => this.fire('open', {}))
@@ -101,7 +105,9 @@ describe('a table that will not have us', () => {
     send(data: string): void {
       this.sent.push(data)
     }
-    close(): void {}
+    close(): void {
+      this.closed = true
+    }
     fire(type: string, event: unknown): void {
       for (const fn of this.listeners.get(type) ?? []) fn(event)
     }
@@ -181,6 +187,58 @@ describe('a table that will not have us', () => {
     const socket = await asking()
     socket.say({ t: 'welcome', playerId: null, token: '', meta: META, actions: [] })
     expect(useGame.getState().state?.config.regeln).toBe(1)
+  })
+
+  /** A table two houses in, with one telegram on the wire. */
+  const OPENING = [
+    ...openingActions(['Ada', 'Bo']),
+    { type: 'telegramm' as const, text: 'Ahoi', by: 'p1' },
+  ]
+  const telegrams = () => useGame.getState().log.filter((l) => l.kind === 'telegramm').length
+
+  it('applies a move the server sends twice only once', async () => {
+    const socket = await asking()
+    socket.say({ t: 'welcome', playerId: 'p1', token: 'tk', meta: META, actions: OPENING })
+    expect(telegrams()).toBe(1)
+
+    // The tail of what we already hold, sent again — a second socket, or a
+    // reconnect racing an append. Only what is new may be applied.
+    socket.say({ t: 'append', actions: OPENING.slice(2), from: 2 })
+    expect(telegrams()).toBe(1)
+
+    socket.say({
+      t: 'append',
+      actions: [{ type: 'telegramm', text: 'Noch einmal', by: 'p2' }],
+      from: OPENING.length,
+    })
+    expect(telegrams()).toBe(2)
+  })
+
+  it('asks for the whole table again when moves went missing', async () => {
+    const socket = await asking()
+    socket.say({ t: 'welcome', playerId: 'p1', token: 'tk', meta: META, actions: OPENING })
+    socket.say({
+      t: 'append',
+      actions: [{ type: 'telegramm', text: 'Zu spät', by: 'p2' }],
+      from: OPENING.length + 3,
+    })
+    expect(telegrams()).toBe(1)
+    expect(socket.closed).toBe(true)
+  })
+
+  it('lays one new line when a dropped one says so twice', async () => {
+    const socket = await asking()
+    vi.useFakeTimers()
+    try {
+      const before = TalkingSocket.made
+      // What a browser does when the line goes: `error`, then `close`.
+      socket.fire('error', {})
+      socket.fire('close', {})
+      vi.advanceTimersByTime(10_000)
+      expect(TalkingSocket.made - before).toBe(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('lets the refused watch instead, with no seat', async () => {

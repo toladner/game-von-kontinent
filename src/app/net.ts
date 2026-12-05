@@ -54,7 +54,8 @@ type ServerMessage =
 
 export interface SessionHandlers {
   onWelcome: (playerId: string | null, meta: GameMeta, actions: GameAction[]) => void
-  onAppend: (actions: GameAction[]) => void
+  /** `from` is where in the server's log the batch begins. */
+  onAppend: (actions: GameAction[], from: number) => void
   /** Under fog the server sends a finished view instead of the log. */
   onView: (state: GameState) => void
   onPresence: (online: string[]) => void
@@ -308,13 +309,26 @@ export class Session {
 
   connect(): void {
     this.closedByUs = false
+    // Whatever was pending is superseded by this attempt.
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = null
     this.handlers.onStatus('verbindet')
 
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
     const socket = new WebSocket(`${scheme}://${location.host}/api/games/${this.code}/ws`)
     this.socket = socket
 
+    /*
+     * Only the newest socket speaks for this session. A line that drops
+     * fires `error` and then `close`, and each used to lay a fresh line of
+     * its own: two sockets at the table, every move arriving twice, and each
+     * telegram printed twice in the paper. Anything an older socket still
+     * says or does is ignored.
+     */
+    const current = () => this.socket === socket
+
     socket.addEventListener('open', () => {
+      if (!current()) return
       this.retry = 0
       this.handlers.onStatus('verbunden')
       const token = storedToken(this.code)
@@ -332,6 +346,7 @@ export class Session {
     })
 
     socket.addEventListener('message', (event) => {
+      if (!current()) return
       let message: ServerMessage
       try {
         message = JSON.parse(String(event.data)) as ServerMessage
@@ -344,7 +359,7 @@ export class Session {
           this.handlers.onWelcome(message.playerId, message.meta, message.actions)
           return
         case 'append':
-          this.handlers.onAppend(message.actions)
+          this.handlers.onAppend(message.actions, message.from)
           return
         case 'view':
           this.handlers.onView(message.state)
@@ -364,11 +379,14 @@ export class Session {
     })
 
     const dropped = () => {
-      if (this.closedByUs) return
+      if (this.closedByUs || !current() || this.timer) return
       this.handlers.onStatus('getrennt')
       // Back off, but never so far that a returning player waits long.
       const wait = Math.min(8000, 500 * 2 ** this.retry++)
-      this.timer = setTimeout(() => this.connect(), wait)
+      this.timer = setTimeout(() => {
+        this.timer = null
+        this.connect()
+      }, wait)
     }
     socket.addEventListener('close', dropped)
     socket.addEventListener('error', dropped)
@@ -400,6 +418,15 @@ export class Session {
   sendFocus(step: string): void {
     if (this.socket?.readyState !== WebSocket.OPEN) return
     this.socket.send(JSON.stringify({ t: 'focus', step }))
+  }
+
+  /**
+   * Ask for the whole table again. The answer is an ordinary `welcome`, which
+   * rebuilds the state from the log; it is what a gap in the moves calls for.
+   */
+  resync(): void {
+    if (this.socket?.readyState !== WebSocket.OPEN) return
+    this.socket.close()
   }
 
   close(): void {
