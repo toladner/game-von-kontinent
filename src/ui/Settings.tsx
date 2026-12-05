@@ -165,7 +165,11 @@ export function SettingsSheet({
                     </button>
                   )}
                   <p className="text-ink-faint mt-1.5 text-[12px] leading-snug">
-                    {t('settings.rules.hint')}
+                    {/* What the table gains depends on which edition it is
+                        on: the first lacks both reforms, the second only
+                        the even weather. */}
+                    {state.config.regeln < 2 && `${t('settings.rules.hint')} `}
+                    {t('settings.rules.hint.fair')} {t('settings.rules.hint.from')}
                   </p>
                 </>
               )}

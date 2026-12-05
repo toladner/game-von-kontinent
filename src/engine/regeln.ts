@@ -35,8 +35,12 @@
  *     piracy went to the Strait of Malacca, where its card always said it
  *     was; water in the hold spoils rather than sinks; and the Taifunwarnung
  *     soaks and delays instead of sinking.
+ * 3 — the same weather everywhere. Every continent is dealt the same seven
+ *     regional cards at the same strength, where edition 2 caught a ship in
+ *     East Asia two and three times as often as one anywhere else. See
+ *     `KONJUNKTUR_ERWEITERT`.
  */
-export const REGELSTAND = 2
+export const REGELSTAND = 3
 
 /** The rules an edition settles, as the reducer wants to ask them. */
 export interface Regeln {
@@ -58,7 +62,8 @@ export interface Regeln {
  * Newest first, so the current rules read as the rules and the older ones as
  * the exceptions they are.
  */
-export function regelnFuer(regeln: number): Regeln & { readonly reformedDeck: boolean } {
+export function regelnFuer(regeln: number): Regeln {
+  if (regeln >= 3) return { ...regelnFuer(2), regeln: 3 }
   if (regeln >= 2) {
     return {
       regeln: 2,
@@ -67,10 +72,9 @@ export function regelnFuer(regeln: number): Regeln & { readonly reformedDeck: bo
       // introduced this: four houses that never let a ship rest were losing
       // 3.9 posten a day at 100, and about one a day at this.
       weatherCatchPercent: 40,
-      reformedDeck: true,
     }
   }
-  return { regeln: 1, weatherAtSeaOnly: false, weatherCatchPercent: 100, reformedDeck: false }
+  return { regeln: 1, weatherAtSeaOnly: false, weatherCatchPercent: 100 }
 }
 
 /** What a content pack states, so a bare pack is at the current edition. */

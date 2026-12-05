@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CLASSIC_PACK } from '@content/maps/classic'
-import { createContext } from './context'
+import { createContext, erweitertFuer } from './context'
 import { createGame, openingActions, termsOf } from './setup'
 import { REGELSTAND } from './regeln'
 import { applyAction, replay, TELEGRAM_LIMIT } from './reducer'
@@ -1112,15 +1112,20 @@ describe('the rules a table sat down to', () => {
   })
 
   it('deals them in the same order, so the same day brings the same card', () => {
-    // The two decks are the same length and in the same order, so one seed
-    // deals one permutation. A table that changed edition mid-season would
-    // otherwise find its whole remaining deck reshuffled as well.
-    const old = createGame(ctx, { seed: 'gleich', konjunktur: 'erweitert' })
-    const now = createGame(ctx, { seed: 'gleich', konjunktur: 'erweitert', regeln: REGELSTAND })
-    expect(old.deck).toHaveLength(now.deck.length)
-
-    const titles = (s: GameState) => s.deck.map((id) => ctx.cardsById.get(id)!.title.de)
-    expect(titles(old)).toEqual(titles(now))
+    // Every edition's deck is the same length and in the same order, so one
+    // seed deals one permutation: the same place in the deck comes up on the
+    // same day, whichever edition's card stands there. A table that changed
+    // edition mid-season would otherwise find its deck reshuffled as well.
+    const places = (s: GameState) => {
+      const deck = erweitertFuer(ctx, s.config.regeln)!.map((c) => c.id)
+      return s.deck.map((id) => deck.indexOf(id))
+    }
+    const first = createGame(ctx, { seed: 'gleich', konjunktur: 'erweitert' })
+    expect(places(first).every((i) => i >= 0)).toBe(true)
+    for (let regeln = 2; regeln <= REGELSTAND; regeln++) {
+      const later = createGame(ctx, { seed: 'gleich', konjunktur: 'erweitert', regeln })
+      expect(places(later)).toEqual(places(first))
+    }
   })
 
   it('takes up the new rules from a moment on, without moving what is behind it', () => {
@@ -1174,9 +1179,12 @@ describe('the rules a table sat down to', () => {
     )
     const after = applyAction(ctx, s, { type: 'adoptRules', regeln: REGELSTAND }).state
 
-    const titles = (t: GameState) => t.deck.map((id) => ctx.cardsById.get(id)!.title.de)
-    expect(titles(after)).toEqual(titles(s))
-    expect(after.deck).toHaveLength(s.deck.length)
+    const places = (t: GameState) => {
+      const deck = erweitertFuer(ctx, t.config.regeln)!.map((c) => c.id)
+      return t.deck.map((id) => deck.indexOf(id))
+    }
+    expect(places(after).every((i) => i >= 0)).toBe(true)
+    expect(places(after)).toEqual(places(s))
 
     // And the cards themselves are the reformed ones.
     const water = after.deck
@@ -2042,7 +2050,12 @@ describe('a harbour shut to trade', () => {
  */
 describe('reading the temper of a Konjunkturkarte', () => {
   const printed = CLASSIC_PACK.konjunktur
-  const erweitert = CLASSIC_PACK.konjunkturErweitert ?? []
+  // Every card any edition deals, so a card retired from the current deck
+  // is still read the way a table that holds it reads it.
+  const erweitert = [
+    ...(CLASSIC_PACK.konjunkturErweitert ?? []),
+    ...Object.values(CLASSIC_PACK.konjunkturErweitertFrueher ?? {}).flat(),
+  ]
   const titled = (title: string): KonjunkturCard =>
     [...printed, ...erweitert].find((c) => c.title.de === title)!
 
@@ -2133,5 +2146,58 @@ describe('termsOf', () => {
 
   it('leaves out what an older table never stored', () => {
     expect(termsOf({ seed: 's', regeln: undefined })).toEqual({ seed: 's' })
+  })
+})
+
+describe('edition 3: the same weather everywhere', () => {
+  const ctx = createContext(CLASSIC_PACK)
+  const CONTINENTS: readonly Continent[] = [
+    'europa',
+    'nordamerika',
+    'suedamerika',
+    'afrika',
+    'asien',
+    'ozeanien',
+  ]
+
+  /** What a continent is dealt, as one line per effect, in no order. */
+  const handOf = (deck: readonly KonjunkturCard[], continent: Continent) =>
+    deck
+      .flatMap((c) => c.effects)
+      .filter((e) => 'continent' in e && e.continent === continent)
+      .map((e) => {
+        // Everything that sets the strength, without the place names.
+        const { continent: _c, title: _t, ...strength } = e as typeof e & {
+          continent: Continent
+          title?: unknown
+        }
+        return JSON.stringify(strength)
+      })
+      .sort()
+
+  it('deals every continent the same cards at the same strength', () => {
+    // Reported from a real season: East Asia was caught two and three times
+    // as often as anywhere else. Fair in expectation means every continent
+    // is dealt the same hand.
+    const deck = erweitertFuer(ctx, REGELSTAND)!
+    const europe = handOf(deck, 'europa')
+    expect(europe).toHaveLength(8)
+    for (const continent of CONTINENTS) expect(handOf(deck, continent), continent).toEqual(europe)
+  })
+
+  it('was not so under edition 2, which is why it is an edition', () => {
+    const deck = erweitertFuer(ctx, 2)!
+    expect(handOf(deck, 'asien').length).toBeGreaterThan(handOf(deck, 'ozeanien').length)
+  })
+
+  it('keeps the deck the same length, so a table can be swapped onto it', () => {
+    expect(erweitertFuer(ctx, REGELSTAND)).toHaveLength(erweitertFuer(ctx, 2)!.length)
+    expect(erweitertFuer(ctx, REGELSTAND)).toHaveLength(erweitertFuer(ctx, 1)!.length)
+  })
+
+  it('leaves a table on edition 2 drawing edition 2', () => {
+    const s = createGame(ctx, { seed: 'zwei', konjunktur: 'erweitert', regeln: 2 })
+    const two = new Set(erweitertFuer(ctx, 2)!.map((c) => c.id))
+    expect(s.deck.every((id) => two.has(id))).toBe(true)
   })
 })

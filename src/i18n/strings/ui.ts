@@ -94,8 +94,17 @@ export const UI = {
    * already happened moves.
    */
   'settings.rules.hint': {
-    de: 'Die Ladung ist dann nur noch in See in Gefahr, im Hafen liegt sie sicher, und nicht jedes Schiff im Sturm trifft es. Gilt ab dem Augenblick, in dem Sie es übernehmen — der bisherige Verlauf bleibt unangetastet.',
-    en: 'Cargo is then at risk only at sea and safe in harbour, and not every ship in a gale is caught. It holds from the moment you adopt it — the season so far is untouched.',
+    de: 'Die Ladung ist dann nur noch in See in Gefahr, im Hafen liegt sie sicher, und nicht jedes Schiff im Sturm trifft es.',
+    en: 'Cargo is then at risk only at sea and safe in harbour, and not every ship in a gale is caught.',
+  },
+  // Edition 3. Said to a table on either earlier one, since both lack it.
+  'settings.rules.hint.fair': {
+    de: 'Jede Weltgegend hat dann dasselbe Wetter und dieselbe Konjunktur — Ostasien wird nicht mehr öfter getroffen als der Rest der Welt.',
+    en: 'Every part of the world then has the same weather and the same markets — East Asia is no longer caught more often than anywhere else.',
+  },
+  'settings.rules.hint.from': {
+    de: 'Gilt ab dem Augenblick, in dem Sie es übernehmen — der bisherige Verlauf bleibt unangetastet.',
+    en: 'It holds from the moment you adopt it — the season so far is untouched.',
   },
   'settings.terms.hint': {
     de: 'Solange am Kai liegt, steht alles noch offen.',

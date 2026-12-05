@@ -17,7 +17,7 @@ import { seeVehicle } from './fog'
 import { makePersona, makeShipIdentity } from './persona'
 import { REGELSTAND, regelnFuer } from './regeln'
 import { nextInt } from './rng'
-import { goodOf, type EngineContext } from './context'
+import { cardSwap, goodOf, type EngineContext } from './context'
 import { isPort } from './mapbuild'
 import { rollDie } from './rng'
 import {
@@ -1787,7 +1787,7 @@ function applyAdoptRules(
   }
 
   const stand = regelnFuer(action.regeln)
-  const swap = (id: string) => ctx.reformedCardId.get(id) ?? id
+  const swap = cardSwap(ctx, state.config.regeln, stand.regeln)
   const draft = draftOf(state)
   draft.seq += 1
   draft.config = {

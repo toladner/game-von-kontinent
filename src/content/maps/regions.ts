@@ -5,7 +5,7 @@ import { MAX_PLAYERS } from '../../engine/reducer'
 import { GOODS } from '../goods'
 import { GOODS_WELT } from '../goods-welt'
 import { KONJUNKTUR_DECK } from '../konjunktur'
-import { KONJUNKTUR_ERWEITERT } from '../konjunktur-erweitert'
+import { KONJUNKTUR_ERWEITERT, KONJUNKTUR_ERWEITERT_AUSGABE_2 } from '../konjunktur-erweitert'
 import { CLASSIC_CONFIG, CLASSIC_VEHICLES } from './classic'
 import { COUNTRIES } from './classic/countries'
 import { PORTS, START_PORTS } from './classic/ports'
@@ -171,6 +171,13 @@ export function buildRegionPack(spec: RegionSpec): ContentPack {
     goods: cut.goods,
     konjunktur: KONJUNKTUR_DECK,
   konjunkturErweitert: KONJUNKTUR_ERWEITERT,
+    // The regional plans never carried the deck from before the weather
+    // reform, so their first two editions both dealt the edition-2 deck, and
+    // go on doing so.
+    konjunkturErweitertFrueher: {
+      1: KONJUNKTUR_ERWEITERT_AUSGABE_2,
+      2: KONJUNKTUR_ERWEITERT_AUSGABE_2,
+    },
     config: { ...CLASSIC_CONFIG, totalRounds: spec.totalRounds },
   }
 }

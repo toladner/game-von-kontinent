@@ -236,7 +236,12 @@ const AFRIKA = L('Afrika', 'Africa')
 const OSTASIEN = L('Ostasien', 'East Asia')
 const AUSTRALIEN = L('Australien', 'Australia')
 
-export const KONJUNKTUR_ERWEITERT: readonly KonjunkturCard[] = [
+/**
+ * The deck as edition 2 dealt it. Kept whole, because tables opened under it
+ * are still drawing from it; the current deck below is derived from it card
+ * for card.
+ */
+export const KONJUNKTUR_ERWEITERT_AUSGABE_2: readonly KonjunkturCard[] = [
   // The printed deck, entire.
   ...KONJUNKTUR_DECK,
 
@@ -681,7 +686,178 @@ const VOR_DER_WETTERREFORM: Readonly<
  * live in one lookup; nothing but the shuffle ever reads an id.
  */
 export const KONJUNKTUR_ERWEITERT_VOR_REFORM: readonly KonjunkturCard[] =
-  KONJUNKTUR_ERWEITERT.map((c) => {
+  KONJUNKTUR_ERWEITERT_AUSGABE_2.map((c) => {
     const old = VOR_DER_WETTERREFORM[c.title.de]
     return old ? { ...c, ...old, id: `${c.id}v1` } : c
   })
+
+// ---------------------------------------------------------------------------
+// Ausgabe 3: the same weather for every part of the world
+// ---------------------------------------------------------------------------
+
+/**
+ * Heavy weather that does both things at once: one lot spoiled, and the
+ * voyage held up. The Taifunwarnung was the only card of its kind, and it
+ * only ever blew in East Asia; edition 3 gives every continent one.
+ */
+const unwetter = (continent: Continent, warning: L, region: L, what: L): KonjunkturCard => {
+  const title = L(`${what.de} — ${region.de}`, `${what.en} — ${region.en}`)
+  return card(
+    warning,
+    {
+      de: [region.de, 'Ein Posten hat gelitten', 'und die Fahrt verzögert sich'],
+      en: [region.en, 'One lot has suffered', 'and the voyage is delayed'],
+    },
+    [
+      { kind: 'cargoDamagedInRegion', continent, count: 1, title },
+      { kind: 'delayInRegion', continent, minutes: 30, title },
+    ],
+  )
+}
+
+/** A move in every market at once, worded as the printed deck words it. */
+const weltweit = (percent: number): KonjunkturCard =>
+  card(percent > 0 ? HAUSSE : BAISSE, { de: [swing(percent).de], en: [swing(percent).en] }, [
+    { kind: 'salePriceDelta', percent },
+  ])
+
+/**
+ * Edition 3, as the cards of edition 2 it replaces, keyed by their ids.
+ *
+ * Reported from a real season: a ship in East Asia was caught by the weather
+ * two and three times as often as one anywhere else. Edition 2 dealt Asia
+ * three gales, two damaging storms, three delays and half of the
+ * Kanalsperre; Europe two slumps for one boom, and Australia no slump at
+ * all; and the same kind of card cost one continent twice what it cost
+ * another. Fair in expectation, not in every season, is what was asked for —
+ * and the expectation is set by the deck, so the deck is where it is fixed.
+ *
+ * Every continent now holds exactly seven cards, alike in kind and in
+ * strength: a Hausse (+25 %, four rounds) and a Baisse (−20 %, three), a
+ * gale that takes one lot, a Havarie that spoils one, a delay of thirty
+ * minutes, a harbour shut for three rounds, and heavy weather that both
+ * spoils and delays. The two cards left over belong to no continent: one
+ * move up and one down in every market there is.
+ *
+ * The deck keeps its length and its order, so the same seed deals the same
+ * permutation and `adoptRules` can swap a table onto it card for card.
+ */
+const AUSGABE_3: Readonly<Record<string, KonjunkturCard>> = {
+  // Regionale Konjunktur, one strength for all.
+  kx3: wind('nordamerika', NORDAMERIKA, 25, 4),
+  kx4: wind('nordamerika', NORDAMERIKA, -20, 3),
+  kx5: wind('suedamerika', SUEDAMERIKA, 25, 4),
+  kx6: wind('suedamerika', SUEDAMERIKA, -20, 3),
+  kx8: wind('afrika', AFRIKA, -20, 3),
+  kx9: wind('asien', OSTASIEN, 25, 4),
+  kx10: wind('asien', OSTASIEN, -20, 3),
+  kx11: wind('ozeanien', AUSTRALIEN, 25, 4),
+  // The Handelsverlagerung was a second boom for Asia and a second slump for
+  // Europe; Australia's missing slump takes its place.
+  kx62: wind('ozeanien', AUSTRALIEN, -20, 3),
+
+  // Asia's gale is the Seeräuberei in the Strait of Malacca, which does the
+  // same thing; its two Sturmwarnungen become heavy weather elsewhere.
+  kx14: unwetter(
+    'nordamerika',
+    L('Sturmwarnung', 'Storm warning'),
+    L('Vor Kap Hatteras', 'Off Cape Hatteras'),
+    L('Nordoststurm', 'North-easterly gale'),
+  ),
+  kx15: unwetter(
+    'europa',
+    L('Mistralwarnung', 'Mistral warning'),
+    L('Golf von Lion', 'Gulf of Lion'),
+    L('Mistral', 'Mistral'),
+  ),
+
+  // One lot spoiled, wherever it happens.
+  kx36: damage(
+    'nordamerika',
+    L('Auf der Neufundlandbank', 'On the Grand Banks'),
+    L('Schwere Sturzsee', 'Heavy breaking seas'),
+  ),
+  kx38: damage(
+    'afrika',
+    L('In der Kalmenzone', 'In the doldrums'),
+    L('Hitze und Feuchte', 'Heat and damp'),
+  ),
+
+  // Thirty minutes, wherever it happens.
+  kx42: delay(
+    'suedamerika',
+    L('In der Magellanstraße', 'In the Strait of Magellan'),
+    L('Weststurm mit Schnee', 'Westerly gale with snow'),
+    30,
+  ),
+  kx44: delay(
+    'asien',
+    L('Im Südchinesischen Meer', 'In the South China Sea'),
+    L('Taifun vor dem Bug', 'Typhoon ahead'),
+    30,
+  ),
+  kx45: delay(
+    'europa',
+    L('In der Deutschen Bucht', 'In the German Bight'),
+    L('Zähe Nebelbank', 'A stubborn fog bank'),
+    30,
+  ),
+  kx46: delay(
+    'ozeanien',
+    L('In der Torresstraße', 'In the Torres Strait'),
+    L('Lotsenmangel', 'No pilots to be had'),
+    30,
+  ),
+  // The Kanalsperre held up Africa and Asia both.
+  kx47: unwetter(
+    'afrika',
+    L('Tornadowarnung', 'Tornado warning'),
+    L('Golf von Guinea', 'Gulf of Guinea'),
+    L('Tornado', 'Tornado'),
+  ),
+
+  // Three rounds, wherever it happens.
+  kx50: sperre('europa', L('Europas', 'Europe'), L('Hafenarbeiterstreik', 'Dock strike'), 3),
+  kx52: sperre(
+    'afrika',
+    L('Afrikas', 'Africa'),
+    L('Die Fahrrinne ist versandet', 'The channel has silted up'),
+    3,
+  ),
+  kx53: sperre('nordamerika', L('Nordamerikas', 'North America'), L('Eisgang', 'Drifting ice'), 3),
+
+  // The local payments fell on four continents of six, two of them as a
+  // bounty and two as a charge. Two become heavy weather where there was
+  // none, and two a move in every market.
+  kx58: weltweit(10),
+  kx59: weltweit(-10),
+  kx60: unwetter(
+    'suedamerika',
+    L('Böenwarnung', 'Squall warning'),
+    L('Vor der Küste Brasiliens', 'Off the Brazilian coast'),
+    L('Schwere Böen', 'Heavy squalls'),
+  ),
+  kx61: unwetter(
+    'ozeanien',
+    L('Zyklonwarnung', 'Cyclone warning'),
+    L('Korallenmeer', 'Coral Sea'),
+    L('Zyklon', 'Cyclone'),
+  ),
+}
+
+/** The deck a table opened today is dealt. */
+export const KONJUNKTUR_ERWEITERT: readonly KonjunkturCard[] = KONJUNKTUR_ERWEITERT_AUSGABE_2.map(
+  (c) => {
+    const neu = AUSGABE_3[c.id]
+    return neu ? { ...neu, id: `${c.id}v3` } : c
+  },
+)
+
+/**
+ * The deck as each earlier edition dealt it, for the tables still playing
+ * one. See `REGELSTAND`.
+ */
+export const KONJUNKTUR_ERWEITERT_FRUEHER: Readonly<Record<number, readonly KonjunkturCard[]>> = {
+  1: KONJUNKTUR_ERWEITERT_VOR_REFORM,
+  2: KONJUNKTUR_ERWEITERT_AUSGABE_2,
+}

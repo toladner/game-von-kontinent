@@ -485,6 +485,6 @@ export interface ContentPack {
    * and a card that quietly changed effects would rewrite what has already
    * happened to it. See `REGELSTAND`.
    */
-  readonly konjunkturErweitertVorReform?: readonly KonjunkturCard[]
+  readonly konjunkturErweitertFrueher?: Readonly<Record<number, readonly KonjunkturCard[]>>
   readonly config: RuleConfig
 }

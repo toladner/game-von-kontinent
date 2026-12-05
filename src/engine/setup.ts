@@ -1,4 +1,4 @@
-import type { EngineContext } from './context'
+import { erweitertFuer, type EngineContext } from './context'
 import type { GameAction } from './actions'
 import type { GameState, JoinPolicy } from './state'
 import type {
@@ -127,9 +127,7 @@ export function createGame(ctx: EngineContext, options: NewGameOptions = {}): Ga
   // and which edition of that deck is a rule of the day it was opened. Both
   // arrays are the same length and in the same order, so the same seed deals
   // the same permutation either way.
-  const erweitert = stand.reformedDeck
-    ? ctx.pack.konjunkturErweitert
-    : (ctx.pack.konjunkturErweitertVorReform ?? ctx.pack.konjunkturErweitert)
+  const erweitert = erweitertFuer(ctx, stand.regeln)
   const cards =
     config.konjunkturMode === 'erweitert'
       ? (erweitert ?? ctx.pack.konjunktur)

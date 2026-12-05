@@ -4,7 +4,7 @@ import { GOODS } from '../../goods'
 import { KONJUNKTUR_DECK } from '../../konjunktur'
 import {
   KONJUNKTUR_ERWEITERT,
-  KONJUNKTUR_ERWEITERT_VOR_REFORM,
+  KONJUNKTUR_ERWEITERT_FRUEHER,
 } from '../../konjunktur-erweitert'
 import { AKTUELLE_REGELN } from '../../../engine/regeln'
 import { COUNTRIES } from './countries'
@@ -150,6 +150,6 @@ export const CLASSIC_PACK: ContentPack = {
   goods: GOODS,
   konjunktur: KONJUNKTUR_DECK,
   konjunkturErweitert: KONJUNKTUR_ERWEITERT,
-  konjunkturErweitertVorReform: KONJUNKTUR_ERWEITERT_VOR_REFORM,
+  konjunkturErweitertFrueher: KONJUNKTUR_ERWEITERT_FRUEHER,
   config: CLASSIC_CONFIG,
 }
