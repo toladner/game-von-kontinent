@@ -86,10 +86,8 @@ export interface LogLine {
   /**
    * Which sort of thing happened, straight from the event that made the line.
    *
-   * `who` answers "whose news is this", which is the wrong axis for the wire:
-   * a telegram belongs to nobody's column on purpose, so that narrowing the
-   * paper to one house does not lose it. Reading only the telegrams is a
-   * different question, and this is what answers it.
+   * `who` answers "whose news is this"; reading only the telegrams, whoever
+   * sent them, is a different question, and this is what answers it.
    */
   readonly kind: GameEvent['type']
   /**
@@ -509,12 +507,12 @@ function describe(
         'wichtig',
         [],
       )
-    // A telegram belongs to nobody's column: it was sent to the whole table,
-    // so filtering the paper down to one house must not lose it.
+    // A telegram stands in its sender's column, like everything else that
+    // house did; the wire chip is what gathers them all.
     // Nur die Nachricht selbst. Wer sie aufgegeben hat, steht in `cause`, und
     // das Blatt setzt den Namen in der Farbe seines Hauses davor.
     case 'telegramm':
-      return line(event.text, 'wichtig', [])
+      return line(event.text, 'wichtig')
     // A market that says nothing is not news. The strip already reads ±0 %
     // and the Saison sheet says it in full; a line in the paper for every
     // quiet turn buried the turns where something actually happened.

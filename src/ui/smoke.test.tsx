@@ -1436,7 +1436,27 @@ describe('reading one house’s column', () => {
     expect(entries()).toHaveLength(all.length)
   })
 
-  it('keeps the world news, so the rounds still divide it up', () => {
+  it('shows only that house: no world news, no other house’s telegram', () => {
+    // Reported from a real table: the column for one house also showed the
+    // Konjunktur and everybody's telegrams, which read as a broken filter.
+    openNews('nur-ada')
+    const bo = useGame.getState().state!.players[1]!.id
+    act(() => useGame.getState().dispatch({ type: 'telegramm', text: 'biete zucker', by: bo }))
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Ada', pressed: false }))
+    })
+    const ada = useGame.getState().state!.players[0]!.id
+    const theirs = useGame
+      .getState()
+      .log.filter((l) => l.kind !== 'roundStarted' && !l.who.includes(ada))
+      .map((l) => l.text)
+    expect(theirs.length).toBeGreaterThan(0)
+    const shown = entries()
+    for (const text of theirs) expect(shown.some((t) => t.includes(text))).toBe(false)
+    expect(shown.some((t) => t.includes('biete zucker'))).toBe(false)
+  })
+
+  it('keeps the round headings, so the rounds still divide it up', () => {
     // The round headings are not anybody's news, and without them a filtered
     // journal collapses into one undated heap.
     openNews('gerueste')
@@ -1687,7 +1707,7 @@ describe('telegraphing the table', () => {
     )
   })
 
-  it('prints the message in the paper, in nobody’s column', () => {
+  it('prints the message in the paper, in the sender’s column', () => {
     openPaper('draht-blatt')
     act(() => useGame.getState().dispatch({ type: 'telegramm', text: 'kaufe kaffee jeden preis' }))
 
@@ -1696,9 +1716,9 @@ describe('telegraphing the table', () => {
     // the name back in front of it, in that house's ink.
     expect(top.text).toBe('kaufe kaffee jeden preis')
     expect(top.cause).toBe(useGame.getState().state!.players[0]!.id)
-    // Sent to the whole table, so narrowing the paper to one house must not
-    // lose it — that is what an empty `who` means here.
-    expect(top.who).toEqual([])
+    // Narrowing the paper to a house shows what that house wrote, and only
+    // that: another house's telegram is not this one's news.
+    expect(top.who).toEqual([top.cause])
   })
 })
 

@@ -1510,21 +1510,23 @@ function NewsSheet({
   const wire = useMemo(() => log.filter((l) => l.kind === 'telegramm'), [log])
 
   /*
-   * Filtering to a house keeps the world news — round openings, storms, the
-   * close of the season — because those are the scaffolding the journal hangs
-   * on. A round in which the chosen house did nothing drops out by itself:
-   * its heading has no entries under it, and empty groups are not drawn.
+   * A filter shows what it names and nothing else. A house's column is that
+   * house's doing — its trades, its courses, its telegrams, the weather that
+   * found its ship — and the wire is the telegrams. World news stays in the
+   * whole paper: it used to ride along in every column as "scaffolding", and
+   * a player who asked for one house read it as the filter not working.
    *
-   * The wire keeps only the round headings, and not the rest of the world
-   * news: reading the telegrams means reading the telegrams, and a storm in
-   * between is exactly what one is asking to be rid of.
+   * The round headings are kept in both, because round play groups the paper
+   * by them. They are not drawn as entries, and a round the filter leaves
+   * empty drops out by itself.
    */
   const shown = useMemo(() => {
     if (!only) return log
-    if (only.kind === 'telegramm') {
-      return log.filter((l) => l.kind === 'telegramm' || l.kind === 'roundStarted')
-    }
-    return log.filter((l) => l.who.length === 0 || l.who.includes(only.id))
+    const wanted =
+      only.kind === 'telegramm'
+        ? (l: LogLine) => l.kind === 'telegramm'
+        : (l: LogLine) => l.who.includes(only.id)
+    return log.filter((l) => l.kind === 'roundStarted' || wanted(l))
   }, [log, only])
   // Dieselbe Frage wie beim Zettel oben: die goldene Marke steht genau an
   // dem, was der Zähler auch gezählt hätte.
@@ -1558,7 +1560,11 @@ function NewsSheet({
           : onWire
             ? tn('news.wire', wire.length, { total: tn('news.count', log.length) })
             : house
-              ? t('news.aboutHouse', { n: shown.length, name: house, total: log.length })
+              ? t('news.aboutHouse', {
+                  n: shown.filter((l) => l.kind !== 'roundStarted').length,
+                  name: house,
+                  total: log.length,
+                })
               : fresh > 0
                 ? t('news.fresh', { n: fresh, total: log.length })
                 : tn('news.count', log.length)
