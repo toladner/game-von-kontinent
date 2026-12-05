@@ -106,7 +106,7 @@ it('offers an old table the new weather, and says what it will and will not touc
   useGame.setState({ dispatch: (a) => void sent.push(a) })
 
   // Asks twice: it changes the game under five houses who pressed nothing.
-  fireEvent.click(screen.getByText('Neue Wetterordnung übernehmen'))
+  fireEvent.click(screen.getByText('Neue Spielregeln übernehmen'))
   expect(sent).toHaveLength(0)
   fireEvent.click(screen.getByText('Ab jetzt danach spielen'))
   expect(sent).toEqual([{ type: 'adoptRules', regeln: REGELSTAND }])
@@ -115,7 +115,7 @@ it('offers an old table the new weather, and says what it will and will not touc
 it('says nothing about new rules to a table already playing them', () => {
   const state = underWay(REGELSTAND)
   sheet(state)
-  expect(screen.queryByText('Neue Wetterordnung übernehmen')).toBeNull()
+  expect(screen.queryByText('Neue Spielregeln übernehmen')).toBeNull()
 })
 
 it('offers it to nobody but the host', () => {

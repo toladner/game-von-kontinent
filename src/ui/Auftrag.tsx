@@ -181,6 +181,9 @@ export function AuftragOfferSheet({
         <h3 className="display letterpress mt-2 text-2xl leading-tight">
           {t('auftrag.offer.headline')}
         </h3>
+        {auftrag.offen && (
+          <p className="smallcaps text-ink-soft mt-0.5 text-[11px]">{t('auftrag.offer.open')}</p>
+        )}
         <div className="paper-slip mx-auto mt-2 max-w-sm rounded-sm px-3.5 py-2.5">
           <p className="text-press text-[15px] leading-relaxed font-semibold">
             <Emph
@@ -417,6 +420,49 @@ export function AuftragSheet({
         )}
       </div>
     </Sheet>
+  )
+}
+
+/**
+ * Edition 4: the notice on this quay, if the open board's order hangs here.
+ * What it is, what it pays, how long it stays up — and that it goes to
+ * whoever ties up first.
+ */
+export function OpenNotice({
+  ctx,
+  state,
+  portId,
+  viewer,
+}: {
+  ctx: EngineContext
+  state: GameState
+  portId: string
+  viewer: PlayerState | null
+}) {
+  const { t, num, locale } = useT()
+  const open = state.offenerAuftrag
+  if (!open || open.from !== portId) return null
+  const holding = viewer?.auftrag?.status === 'angenommen'
+  return (
+    <div className="paper-slip mb-3 rounded-sm px-3 py-2">
+      <h3 className="smallcaps text-ink-soft mb-1 flex items-center gap-1.5 text-[11px]">
+        <SealGlyph size={14} />
+        {t('auftrag.open.title')}
+      </h3>
+      <p className="text-[13px] leading-snug">
+        <Emph
+          text={t('auftrag.open.here', {
+            good: named(goodOf(ctx, open.goodId))[locale],
+            port: named(portOf(ctx, open.to))[locale],
+            premium: num(open.premium),
+          })}
+        />
+      </p>
+      <p className="text-ink-soft mt-1 text-[12px]">
+        {t('auftrag.open.until', { when: whenText(open.expiresAt, locale) })}
+        {holding && ` · ${t('auftrag.open.yoursAlready')}`}
+      </p>
+    </div>
   )
 }
 

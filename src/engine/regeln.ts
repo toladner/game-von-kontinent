@@ -41,7 +41,7 @@
  *     weather can now be on a ship's side: a fair wind on every continent,
  *     and one on every sea. See `KONJUNKTUR_ERWEITERT`.
  */
-export const REGELSTAND = 3
+export const REGELSTAND = 4
 
 /** The rules an edition settles, as the reducer wants to ask them. */
 export interface Regeln {
@@ -64,6 +64,7 @@ export interface Regeln {
  * the exceptions they are.
  */
 export function regelnFuer(regeln: number): Regeln {
+  if (regeln >= 4) return { ...regelnFuer(2), regeln: 4 }
   if (regeln >= 3) return { ...regelnFuer(2), regeln: 3 }
   if (regeln >= 2) {
     return {

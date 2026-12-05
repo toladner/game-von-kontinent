@@ -108,6 +108,8 @@ export interface BoardProps {
    * that house's colour — a rival's long voyage is worth knowing about too.
    */
   readonly orders?: readonly { readonly portId: string; readonly ink: string }[]
+  /** Edition 4: the harbour where the open board's notice hangs, in white. */
+  readonly openOrderPort?: string | null
   /** A tap on a ship at sea: whose she is. */
   readonly onPickShip?: (playerId: string) => void
 }
@@ -126,6 +128,7 @@ export function Board({
   markedPort = null,
   markNonce = 0,
   orders = [],
+  openOrderPort = null,
   onPickShip,
 }: BoardProps) {
   const { t } = useT()
@@ -754,6 +757,7 @@ export function Board({
               hintSet.has(port.id) ||
               marked ||
               ordersAt.has(port.id) ||
+              port.id === openOrderPort ||
               port.id === focusNode
             return (
               <g key={port.id} className={onPickPort ? 'cursor-pointer' : undefined}>
@@ -786,6 +790,25 @@ export function Board({
                     somewhere to point at however far the plan is zoomed out.
                     Two houses bound for the same harbour get a ring each,
                     one outside the other, and their seals side by side. */}
+                {/* The open board: the same seal, but white — nobody's yet,
+                    anybody's who gets there first. Edged in ink so it reads
+                    on the pale sea as well as on the land. */}
+                {port.id === openOrderPort && (
+                  <g aria-label={t('auftrag.open.title')}>
+                    <circle cx={p.x} cy={p.y} r={9.5} fill="#ffffff" opacity={0.35} />
+                    <circle cx={p.x} cy={p.y} r={7.6} fill="none" stroke="#2a2118" strokeWidth={3} />
+                    <circle
+                      cx={p.x}
+                      cy={p.y}
+                      r={7.6}
+                      fill="none"
+                      stroke="#ffffff"
+                      strokeWidth={1.8}
+                      strokeDasharray="2.2 1.6"
+                    />
+                    <circle cx={p.x - 6} cy={p.y - 6} r={2.8} fill="#ffffff" stroke="#2a2118" strokeWidth={0.8} />
+                  </g>
+                )}
                 {(ordersAt.get(port.id) ?? []).map((ink, i) => (
                   <g key={i} aria-label={t('auftrag.sheet.title')}>
                     {i === 0 && <circle cx={p.x} cy={p.y} r={9.5} fill={ink} opacity={0.14} />}

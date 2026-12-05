@@ -219,6 +219,26 @@ export type GameEvent =
       readonly goodId: GoodId
       readonly to: PortId
       readonly price: Money
+      /** Taken off the open board: everybody else's chance at it is gone. */
+      readonly offen?: boolean
+      /** Where the open board's notice hung. */
+      readonly from?: PortId
+    }
+  /** Edition 4: a shipper chalks an order up for whoever gets there first. */
+  | {
+      readonly type: 'auftragAusgeschrieben'
+      readonly auftragId: string
+      readonly from: PortId
+      readonly to: PortId
+      readonly goodId: GoodId
+      readonly premium: Money
+    }
+  /** Nobody came for it in time, and the notice came down. */
+  | {
+      readonly type: 'auftragZurueckgezogen'
+      readonly from: PortId
+      readonly to: PortId
+      readonly goodId: GoodId
     }
   | {
       readonly type: 'auftragErfuellt'

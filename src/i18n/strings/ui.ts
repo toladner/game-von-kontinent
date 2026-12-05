@@ -86,7 +86,7 @@ export const UI = {
   },
   'settings.game': { de: 'Diese Partie', en: 'This game' },
   'settings.terms': { de: 'Bedingungen', en: 'Terms' },
-  'settings.rules': { de: 'Neue Wetterordnung übernehmen', en: 'Adopt the new weather rules' },
+  'settings.rules': { de: 'Neue Spielregeln übernehmen', en: 'Adopt the new rules' },
   'settings.rules.confirm': { de: 'Ab jetzt danach spielen', en: 'Play by them from now on' },
   /*
    * Both halves said in one breath, because the second is the one that makes
@@ -101,6 +101,11 @@ export const UI = {
   'settings.rules.hint.fair': {
     de: 'Jede Weltgegend hat dann dasselbe Wetter und dieselbe Konjunktur — Ostasien wird nicht mehr öfter getroffen als der Rest der Welt.',
     en: 'Every part of the world then has the same weather and the same markets — East Asia is no longer caught more often than anywhere else.',
+  },
+  // Edition 4. Only worth saying where the table has freight orders.
+  'settings.rules.hint.open': {
+    de: 'Ab und zu wird dann ein Auftrag für alle ausgeschrieben — wer zuerst im Hafen festmacht, bekommt ihn.',
+    en: 'Now and then an order is then posted for every house — the first to tie up in that port gets it.',
   },
   'settings.rules.hint.from': {
     de: 'Gilt ab dem Augenblick, in dem Sie es übernehmen — der bisherige Verlauf bleibt unangetastet.',

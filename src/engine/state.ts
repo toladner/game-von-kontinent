@@ -173,6 +173,26 @@ export interface Frachtauftrag {
   /** World time by which the ship has to have made port at `to`. */
   readonly deadline: number
   readonly status: 'angeboten' | 'angenommen'
+  /** Taken from the open board, where any house could have had it. */
+  readonly offen?: boolean
+}
+
+/**
+ * An order chalked up on the quay for whoever makes that harbour first.
+ *
+ * The same lot, destination and premium as an ordinary order; what it lacks
+ * is a deadline, which starts only once a house has taken it up — the hours
+ * spent getting there are the race, not the contract.
+ */
+export interface OffenerAuftrag {
+  readonly id: string
+  readonly goodId: GoodId
+  readonly from: PortId
+  readonly to: PortId
+  readonly premium: Money
+  readonly sailingMs: number
+  /** When the shipper gives up waiting and the notice comes down. */
+  readonly expiresAt: number
 }
 
 // ---------------------------------------------------------------------------
@@ -396,6 +416,10 @@ export interface GameState {
   readonly marketSettled: readonly string[]
   /** Birds currently in the air. Empty unless Sicht is "realistisch". */
   readonly pigeons: readonly Pigeon[]
+  /** Edition 4: the one order on the open board, if one is chalked up. */
+  readonly offenerAuftrag?: OffenerAuftrag | null
+  /** The last hour of the season the open board was rolled for. */
+  readonly offenGewuerfelt?: number
   readonly seq: number
 }
 

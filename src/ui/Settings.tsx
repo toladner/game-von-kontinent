@@ -199,7 +199,11 @@ export function SettingsSheet({
                         on: the first lacks both reforms, the second only
                         the even weather. */}
                     {state.config.regeln < 2 && `${t('settings.rules.hint')} `}
-                    {t('settings.rules.hint.fair')} {t('settings.rules.hint.from')}
+                    {state.config.regeln < 3 && `${t('settings.rules.hint.fair')} `}
+                    {state.config.regeln < 4 &&
+                      state.config.auftraege &&
+                      `${t('settings.rules.hint.open')} `}
+                    {t('settings.rules.hint.from')}
                   </p>
                 </>
               )}

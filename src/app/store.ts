@@ -3,7 +3,7 @@ import { contextFor, DEFAULT_PACK_ID } from '@content/packs'
 import type { EngineContext } from '@engine/context'
 import { createGame, openingActions, termsOf, type Seat } from '@engine/setup'
 import { REGELSTAND } from '@engine/regeln'
-import type { Gender } from '@engine/persona'
+import { tradeContact, type Gender } from '@engine/persona'
 import { applyAction, replay } from '@engine/reducer'
 import type { GameAction, GameEvent } from '@engine/actions'
 import { activePlayer } from '@engine/state'
@@ -343,6 +343,8 @@ const NOTEWORTHY: ReadonlySet<GameEvent['type']> = new Set([
   'telegramm',
   'auftragErfuellt',
   'auftragVerfallen',
+  'auftragAusgeschrieben',
+  'auftragZurueckgezogen',
   'gameOver',
 ])
 
@@ -452,12 +454,44 @@ function describe(
     case 'auftragAngeboten':
       return null
     case 'auftragAngenommen':
+      // Off the open board it is news to every house that was racing for it.
+      return event.offen
+        ? line(
+            say('log.auftragAngenommen.offen', {
+              name: nameOf(event.playerId),
+              from: portOf(event.from ?? ''),
+              good: goodOf(event.goodId),
+              port: portOf(event.to),
+            }),
+            'wichtig',
+          )
+        : line(
+            say('log.auftragAngenommen', {
+              name: nameOf(event.playerId),
+              good: goodOf(event.goodId),
+              port: portOf(event.to),
+            }),
+          )
+    case 'auftragAusgeschrieben': {
+      const contact = tradeContact(event.auftragId, 'befrachter')
       return line(
-        say('log.auftragAngenommen', {
-          name: nameOf(event.playerId),
+        say('log.auftragAusgeschrieben', {
+          contact: contact.name,
+          role: contact.role[locale],
+          from: portOf(event.from),
           good: goodOf(event.goodId),
           port: portOf(event.to),
+          premium: money(event.premium),
         }),
+        'wichtig',
+        [],
+      )
+    }
+    case 'auftragZurueckgezogen':
+      return line(
+        say('log.auftragZurueckgezogen', { from: portOf(event.from), port: portOf(event.to) }),
+        'neutral',
+        [],
       )
     case 'auftragErfuellt':
       return line(

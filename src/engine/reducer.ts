@@ -19,7 +19,13 @@ import { makePersona, makeShipIdentity } from './persona'
 import { REGELSTAND, regelnFuer } from './regeln'
 import { nextInt } from './rng'
 import { cardSwap, goodOf, type EngineContext } from './context'
-import { auftragOnArrival, auftragPenalty, DAMAGED_PREMIUM_RATE, lotForAuftrag } from './auftraege'
+import {
+  auftragOnArrival,
+  auftragPenalty,
+  DAMAGED_PREMIUM_RATE,
+  lotForAuftrag,
+  openBoardRoll,
+} from './auftraege'
 import { isPort } from './mapbuild'
 import { rollDie } from './rng'
 import {
@@ -1193,6 +1199,18 @@ export function applyAction(
       if ((draft.bankStock[auftrag.goodId] ?? 0) <= 0) {
         return reject(state, 'reject.bankOutOfCards')
       }
+      // Off the open board only while it is still up: another house lying
+      // in the same harbour may have said yes first.
+      if (auftrag.offen && draft.offenerAuftrag?.id !== auftrag.id) {
+        return reject(state, 'reject.auftragTaken')
+      }
+      if (auftrag.offen) {
+        draft.offenerAuftrag = null
+        for (let i = 0; i < draft.players.length; i++) {
+          const other = draft.players[i]!.auftrag
+          if (i !== index && other?.id === auftrag.id) patchPlayer(draft, i, { auftrag: null })
+        }
+      }
 
       // The shipper hands the lot over free. Not one of the two lots a
       // harbour sells a house, either: taking an order up should never mean
@@ -1220,6 +1238,7 @@ export function applyAction(
         goodId: auftrag.goodId,
         to: auftrag.to,
         price: 0,
+        ...(auftrag.offen ? { offen: true, from: auftrag.from } : {}),
       })
       break
     }
@@ -1612,6 +1631,7 @@ function applyTick(ctx: EngineContext, state: GameState, at: number): ActionResu
 
   advanceVoyages(ctx, draft, events)
   lapseAuftraege(ctx, draft, events)
+  chalkUpOpenOrder(ctx, draft, events)
   if (draft.config.sicht === 'realistisch') {
     resolvePigeons(ctx, draft, events)
   }
@@ -1634,6 +1654,12 @@ function applyTick(ctx: EngineContext, state: GameState, at: number): ActionResu
  * wait for the merchant to come ashore.
  */
 function lapseAuftraege(ctx: EngineContext, draft: Draft, events: GameEvent[]): void {
+  // The open board's notice comes down when nobody has come for it.
+  const open = draft.offenerAuftrag
+  if (open && draft.now >= open.expiresAt) {
+    draft.offenerAuftrag = null
+    events.push({ type: 'auftragZurueckgezogen', from: open.from, to: open.to, goodId: open.goodId })
+  }
   for (let i = 0; i < draft.players.length; i++) {
     const player = draft.players[i]!
     const auftrag = player.auftrag
@@ -1641,7 +1667,9 @@ function lapseAuftraege(ctx: EngineContext, draft: Draft, events: GameEvent[]): 
     const ship = flagship(player)
     const sailing = atSea(draft as GameState, ship)
     if (auftrag.status === 'angeboten') {
-      if (sailing) patchPlayer(draft, i, { auftrag: null })
+      // An offer off the open board is only good while the notice is up.
+      const gone = auftrag.offen === true && draft.offenerAuftrag?.id !== auftrag.id
+      if (sailing || gone) patchPlayer(draft, i, { auftrag: null })
       continue
     }
     const there = !sailing && portAt(ctx, ship.nodeId) === auftrag.to
@@ -1650,6 +1678,28 @@ function lapseAuftraege(ctx: EngineContext, draft: Draft, events: GameEvent[]): 
       failAuftrag(ctx, draft, i, auftrag, false, events)
     }
   }
+}
+
+/**
+ * Edition 4: once an hour of the season, the open board may get a notice.
+ * Rolled for each hour only once, however the ticks happen to fall.
+ */
+function chalkUpOpenOrder(ctx: EngineContext, draft: Draft, events: GameEvent[]): void {
+  if (draft.config.regeln < 4 || !draft.config.auftraege) return
+  const hour = Math.floor((draft.now - draft.startedAt) / 3_600_000)
+  if (hour <= (draft.offenGewuerfelt ?? -1)) return
+  draft.offenGewuerfelt = hour
+  const open = openBoardRoll(ctx, draft as GameState, hour)
+  if (!open) return
+  draft.offenerAuftrag = open
+  events.push({
+    type: 'auftragAusgeschrieben',
+    auftragId: open.id,
+    from: open.from,
+    to: open.to,
+    goodId: open.goodId,
+    premium: open.premium,
+  })
 }
 
 /**

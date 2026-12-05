@@ -25,7 +25,7 @@ import { goodOf, portOf } from '@engine/context'
 import type { EngineContext } from '@engine/context'
 import { flagship, type GameState, type PlayerState, type VehicleInstance } from '@engine/state'
 import { Warenkarte } from './Cards'
-import { AuftragDeliverySheet, AuftragOfferSheet, OrdersBound } from './Auftrag'
+import { AuftragDeliverySheet, AuftragOfferSheet, OpenNotice, OrdersBound } from './Auftrag'
 import { CargoHold } from './Cargo'
 import { Emph } from './Emph'
 import { Portrait } from './Portrait'
@@ -881,6 +881,8 @@ export function PortPreviewSheet({
       }
     >
       <SperrBand closure={closureAt(state, portId)} />
+
+      <OpenNotice ctx={ctx} state={state} portId={portId} viewer={player} />
 
       <OrdersBound
         ctx={ctx}

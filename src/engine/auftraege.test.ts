@@ -5,6 +5,7 @@ import { createGame } from './setup'
 import { applyAction, replay } from './reducer'
 import { exportsAt } from './market'
 import { voyageEndsAt } from './selectors'
+import { REGELSTAND } from './regeln'
 import { flagship, type Frachtauftrag, type GameState, type VehicleInstance } from './state'
 import type { GameAction, GameEvent } from './actions'
 import {
@@ -329,5 +330,153 @@ describe('Frachtaufträge brought in mid-season', () => {
     expect(offered).toBe(true)
     t = on.state
     expect(act(t, { type: 'enableAuftraege' }).events[0]?.type).toBe('rejected')
+  })
+})
+
+describe('Edition 4: the open board', () => {
+  const HOUR = 3_600_000
+
+  function openTable(seed: string, regeln = REGELSTAND): GameState {
+    return replay(
+      ctx,
+      createGame(ctx, {
+        seed,
+        travel: 'echtzeit',
+        minutesPerPip: 1,
+        durationHours: 400,
+        angebot: 'zufaellig',
+        auftraege: true,
+        regeln,
+      }),
+      [
+        { type: 'tick', at: T },
+        { type: 'join', playerId: 'a', name: 'Ada' },
+        { type: 'join', playerId: 'b', name: 'Bo' },
+        { type: 'start' },
+      ],
+    )
+  }
+
+  /** Let the clock run an hour at a time until a notice goes up. */
+  function untilPosted(s: GameState, hours = 200): { state: GameState; events: readonly GameEvent[] } {
+    for (let h = 1; h <= hours; h++) {
+      const r = act(s, { type: 'tick', at: s.now + HOUR })
+      if (r.state.offenerAuftrag) return { state: r.state, events: r.events }
+      s = r.state
+    }
+    throw new Error('nothing was posted')
+  }
+
+  /** Put Ada's ship in a harbour, tied up, as if she had just sailed in. */
+  const lyingAt = (s: GameState, port: string, who = 'a'): GameState => ({
+    ...s,
+    players: s.players.map((p) =>
+      p.id === who
+        ? {
+            ...p,
+            fleet: p.fleet.map((v) => ({ ...v, nodeId: port, voyage: null, cameFrom: null })),
+          }
+        : p,
+    ),
+  })
+
+  it('never comes to a table on an earlier edition', () => {
+    let s = openTable('frueher', 3)
+    for (let h = 0; h < 150; h++) s = act(s, { type: 'tick', at: s.now + HOUR }).state
+    expect(s.offenerAuftrag ?? null).toBeNull()
+  })
+
+  it('goes up now and then, one at a time, where nobody is lying', () => {
+    const { state, events } = untilPosted(openTable('aushang'))
+    const open = state.offenerAuftrag!
+    const posted = events.find((e) => e.type === 'auftragAusgeschrieben')
+    expect(posted && posted.type === 'auftragAusgeschrieben' && posted.from).toBe(open.from)
+    expect(state.players.some((p) => flagship(p).nodeId === open.from)).toBe(false)
+    expect(exportsAt(ctx, state, open.from)).toContain(open.goodId)
+    expect(exportsAt(ctx, state, open.to)).not.toContain(open.goodId)
+    // And while it hangs there, no second one goes up beside it.
+    let s = state
+    for (let h = 0; h < 20; h++) {
+      const r = act(s, { type: 'tick', at: s.now + HOUR })
+      expect(r.events.some((e) => e.type === 'auftragAusgeschrieben')).toBe(false)
+      s = r.state
+    }
+  })
+
+  it('goes up rarely: about once a day across many seasons', () => {
+    let posted = 0
+    const days = 20
+    for (let n = 0; n < days; n++) {
+      // A notice that stays up blocks the next, so each season is watched
+      // for one day after the board has been cleared.
+      let s = openTable(`selten-${n}`)
+      for (let h = 0; h < 24; h++) {
+        const r = act(s, { type: 'tick', at: s.now + HOUR })
+        if (r.events.some((e) => e.type === 'auftragAusgeschrieben')) posted++
+        s = r.state
+      }
+    }
+    expect(posted / days).toBeGreaterThan(0.3)
+    expect(posted / days).toBeLessThan(1.5)
+  })
+
+  it('comes down again when nobody comes for it in a day', () => {
+    const { state } = untilPosted(openTable('vergessen'))
+    const r = act(state, { type: 'tick', at: state.offenerAuftrag!.expiresAt + 1 })
+    expect(r.state.offenerAuftrag ?? null).toBeNull()
+    expect(r.events.some((e) => e.type === 'auftragZurueckgezogen')).toBe(true)
+  })
+
+  it('goes to the first house to tie up, and the clock starts only then', () => {
+    const { state } = untilPosted(openTable('wettlauf'))
+    const open = state.offenerAuftrag!
+    const s = lyingAt(state, open.from)
+    const offer = auftragOnArrival(ctx, s, ada(s), open.from)!
+    expect(offer).toMatchObject({ id: open.id, to: open.to, offen: true, status: 'angeboten' })
+    expect(offer.deadline).toBe(s.now + DEADLINE_FACTOR * open.sailingMs)
+
+    const taken = act(withOrder(s, offer), { type: 'acceptAuftrag', by: 'a' })
+    expect(taken.state.offenerAuftrag ?? null).toBeNull()
+    const event = taken.events.find((e) => e.type === 'auftragAngenommen')
+    expect(event && event.type === 'auftragAngenommen' && event.offen).toBe(true)
+    expect(ada(taken.state).auftrag?.status).toBe('angenommen')
+  })
+
+  it('is gone for a second house in the same harbour once the first says yes', () => {
+    const { state } = untilPosted(openTable('zuspaet'))
+    const open = state.offenerAuftrag!
+    let s = lyingAt(lyingAt(state, open.from, 'a'), open.from, 'b')
+    const offer = auftragOnArrival(ctx, s, ada(s), open.from)!
+    s = { ...s, players: s.players.map((p) => ({ ...p, auftrag: offer })) }
+    s = act(s, { type: 'acceptAuftrag', by: 'a' }).state
+    const bo = s.players.find((p) => p.id === 'b')!
+    expect(bo.auftrag ?? null).toBeNull()
+    expect(act(s, { type: 'acceptAuftrag', by: 'b' }).events[0]?.type).toBe('rejected')
+  })
+
+  it('is not put to a house that already holds an order', () => {
+    const { state } = untilPosted(openTable('besetzt'))
+    const open = state.offenerAuftrag!
+    const held: Frachtauftrag = {
+      id: 'a:1:x',
+      goodId: open.goodId,
+      from: open.to,
+      to: open.to,
+      premium: 100_000,
+      sailingMs: HOUR,
+      deadline: state.now + 5 * HOUR,
+      status: 'angenommen',
+    }
+    const s = withOrder(lyingAt(state, open.from), held)
+    expect(auftragOnArrival(ctx, s, ada(s), open.from)).toBe(held)
+  })
+
+  it('stays up for the others when the first house says no', () => {
+    const { state } = untilPosted(openTable('nein'))
+    const open = state.offenerAuftrag!
+    const s = lyingAt(state, open.from)
+    const offered = withOrder(s, auftragOnArrival(ctx, s, ada(s), open.from))
+    const declined = act(offered, { type: 'declineAuftrag', by: 'a' }).state
+    expect(declined.offenerAuftrag).toEqual(open)
   })
 })

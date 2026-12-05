@@ -117,6 +117,10 @@ export const REJECT = {
     de: 'An diesem Tisch gibt es schon Frachtaufträge.',
     en: 'This table already has freight orders.',
   },
+  'reject.auftragTaken': {
+    de: 'Zu spät — ein anderes Haus hat den Auftrag schon übernommen.',
+    en: 'Too late — another house has already taken the order.',
+  },
   'reject.noAuftrag': {
     de: 'Hier liegt kein Auftrag für Sie vor.',
     en: 'There is no order for you here.',

@@ -6,10 +6,12 @@ import {
   type CargoItem,
   type Frachtauftrag,
   type GameState,
+  type OffenerAuftrag,
   type PlayerState,
+  type VehicleInstance,
 } from './state'
-import type { PortId } from './types'
-import { nextFloat, pick, seedFrom } from './rng'
+import type { GoodId, PortId } from './types'
+import { nextFloat, pick, seedFrom, type RngState } from './rng'
 
 /**
  * Frachtaufträge: the reason to sail somewhere far.
@@ -94,6 +96,11 @@ export function auftragOnArrival(
   if (held?.status === 'angenommen') return held
   if (!state.config.auftraege || state.config.travel !== 'echtzeit') return null
 
+  // The open board comes first: it is the order everyone is racing for, and
+  // the house that made it here has won the race to be asked.
+  const open = state.offenerAuftrag ?? null
+  if (open && open.from === portId && !closureAt(state, portId)) return offerOf(state, open)
+
   const ship = flagship(player)
   // The home port is call one; the first harbour after it is for finding
   // one's feet.
@@ -110,6 +117,41 @@ export function auftragOnArrival(
   const [goodId, afterGood] = pick(goods, rng)
   rng = afterGood
 
+  const bound = boundFor(ctx, state, ship, portId, goodId, rng)
+  if (!bound) return null
+
+  return {
+    id: `${player.id}:${ship.portCalls}:${portId}`,
+    goodId,
+    from: portId,
+    to: bound.to,
+    premium: bound.premium,
+    sailingMs: bound.sailingMs,
+    deadline: deadlineFor(state, bound.sailingMs),
+    status: 'angeboten',
+  }
+}
+
+/** Twice the ordinary voyage from now, and never after the season closes. */
+function deadlineFor(state: GameState, sailingMs: number): number {
+  return state.endsAt > 0
+    ? Math.min(state.now + DEADLINE_FACTOR * sailingMs, state.endsAt)
+    : state.now + DEADLINE_FACTOR * sailingMs
+}
+
+/**
+ * Where a lot loaded here is to go, and what it pays: a far harbour that does
+ * not ship the good itself, priced by the pips of the ordinary voyage there.
+ * Null where there is no such harbour, or the season would not last the trip.
+ */
+function boundFor(
+  ctx: EngineContext,
+  state: GameState,
+  ship: VehicleInstance,
+  portId: PortId,
+  goodId: GoodId,
+  rng: RngState,
+): { to: PortId; sailingMs: number; premium: number } | null {
   // Sailing times from this berth, as a ship lying here would be quoted them.
   const here = { ...ship, nodeId: portId, voyage: null, cameFrom: null }
   const times = voyageTimesFrom(ctx, state, here)
@@ -134,18 +176,80 @@ export function auftragOnArrival(
     10_000,
     Math.round((PREMIUM_PER_PIP * (sailingMs / pipMs)) / 10_000) * 10_000,
   )
+  return { to, sailingMs, premium }
+}
+
+/**
+ * Edition 4: the open board.
+ *
+ * Now and then a shipper chalks an order up on the quay for whoever gets
+ * there first. There is never more than one on the plan at a time, it is
+ * rolled for once an hour of the season, and it comes down again if nobody
+ * has come for it in a day. Everything it needs comes from the game, on a
+ * stream of its own, so every device chalks up the same order at the same
+ * hour and the dice are none the wiser.
+ */
+export const OPEN_CHANCE_PER_HOUR = 1 / 16
+/** How long a notice stays up before the shipper gives up waiting. */
+export const OPEN_LISTING_MS = 24 * 3_600_000
+
+export function openBoardRoll(
+  ctx: EngineContext,
+  state: GameState,
+  hour: number,
+): OffenerAuftrag | null {
+  if (state.offenerAuftrag || state.players.length === 0) return null
+  let rng = seedFrom(`offen:${state.rng.s}:${hour}`)
+  const [roll, afterRoll] = nextFloat(rng)
+  rng = afterRoll
+  if (roll >= OPEN_CHANCE_PER_HOUR) return null
+
+  // Somewhere nobody is lying already: a notice that goes to whoever happens
+  // to be tied up beneath it is not a race.
+  const occupied = new Set(
+    state.players.flatMap((p) => p.fleet.filter((v) => !v.voyage).map((v) => v.nodeId)),
+  )
+  const quays = [...ctx.portsById.keys()].filter(
+    (p) =>
+      !occupied.has(p) &&
+      !closureAt(state, p) &&
+      exportsAt(ctx, state, p).some((g) => (state.bankStock[g] ?? 0) > 0),
+  )
+  if (quays.length === 0) return null
+  const [from, afterPort] = pick(quays, rng)
+  rng = afterPort
+  const goods = exportsAt(ctx, state, from).filter((g) => (state.bankStock[g] ?? 0) > 0)
+  const [goodId, afterGood] = pick(goods, rng)
+  rng = afterGood
+
+  const bound = boundFor(ctx, state, flagship(state.players[0]!), from, goodId, rng)
+  if (!bound) return null
+  // Room for somebody to get there first, and then to make the voyage.
+  const expiresAt = state.now + OPEN_LISTING_MS
+  if (state.endsAt > 0 && expiresAt + 1.25 * bound.sailingMs > state.endsAt) return null
 
   return {
-    id: `${player.id}:${ship.portCalls}:${portId}`,
+    id: `offen:${hour}:${from}`,
     goodId,
-    from: portId,
-    to,
-    premium,
-    sailingMs,
-    deadline:
-      state.endsAt > 0
-        ? Math.min(state.now + DEADLINE_FACTOR * sailingMs, state.endsAt)
-        : state.now + DEADLINE_FACTOR * sailingMs,
+    from,
+    to: bound.to,
+    premium: bound.premium,
+    sailingMs: bound.sailingMs,
+    expiresAt,
+  }
+}
+
+/** The open order as it is put to the house that made port beneath it. */
+export function offerOf(state: GameState, open: OffenerAuftrag): Frachtauftrag {
+  return {
+    id: open.id,
+    goodId: open.goodId,
+    from: open.from,
+    to: open.to,
+    premium: open.premium,
+    sailingMs: open.sailingMs,
+    deadline: deadlineFor(state, open.sailingMs),
     status: 'angeboten',
+    offen: true,
   }
 }

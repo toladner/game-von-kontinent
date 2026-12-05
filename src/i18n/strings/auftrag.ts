@@ -90,6 +90,20 @@ export const AUFTRAG = {
     de: 'Aufgeben — Vertragsstrafe {penalty}',
     en: 'Give up — penalty {penalty}',
   },
+  'auftrag.open.title': { de: 'Ausgeschrieben', en: 'Open order' },
+  'auftrag.open.here': {
+    de: 'Hier sucht ein Befrachter ein Schiff: ein Posten *{good}* nach *{port}*, Prämie *{premium}*. Wer zuerst festmacht, bekommt das Angebot — die Frist beginnt erst dann.',
+    en: 'A shipper here wants a ship: a lot of *{good}* to *{port}*, premium *{premium}*. The first to tie up is offered it — the deadline starts only then.',
+  },
+  'auftrag.open.until': { de: 'Aushang bis {when}', en: 'Posted until {when}' },
+  'auftrag.open.yoursAlready': {
+    de: 'Sie haben schon einen Auftrag; einer zur Zeit.',
+    en: 'You already hold an order; one at a time.',
+  },
+  'auftrag.offer.open': {
+    de: 'Ausgeschrieben für alle — Sie sind als Erste hier.',
+    en: 'Open to every house — you are the first here.',
+  },
   'auftrag.bound.title': { de: 'Frachtaufträge hierher', en: 'Freight orders bound here' },
   'auftrag.bound.line': {
     de: '*{name}* bringt einen Posten *{good}* — bis {when}',
@@ -113,6 +127,22 @@ export const AUFTRAG = {
   'log.auftragAngenommen': {
     de: '{name} übernimmt einen Auftrag: {good} nach {port}.',
     en: '{name} takes an order: {good} to {port}.',
+  },
+  'log.auftragAngenommen.offen': {
+    de: '{name} war zuerst in {from} und übernimmt den ausgeschriebenen Auftrag: {good} nach {port}.',
+    en: '{name} was first into {from} and takes the open order: {good} to {port}.',
+  },
+  /*
+   * The shipper's own notice, in the telegram style of the wire: it is
+   * addressed to every house at once, and the first to tie up gets it.
+   */
+  'log.auftragAusgeschrieben': {
+    de: '{contact}, {role} in {from}: Suche Schiff für einen Posten {good} nach {port}. Prämie {premium} über Markt. Wer zuerst festmacht, bekommt ihn. — stop',
+    en: '{contact}, {role} at {from}: Ship wanted for a lot of {good} to {port}. Premium {premium} over the market. First to tie up gets it. — stop',
+  },
+  'log.auftragZurueckgezogen': {
+    de: 'In {from} ist niemand gekommen: der Auftrag nach {port} ist zurückgezogen.',
+    en: 'Nobody came to {from}: the order for {port} has been withdrawn.',
   },
   'log.auftragErfuellt': {
     de: '{name} liefert {good} nach {port} — Prämie {premium}.',

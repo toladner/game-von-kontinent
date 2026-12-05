@@ -182,7 +182,7 @@ export function GameScreen() {
    * the news still shows, as a quiet dot.
    */
   const unreadWire = useMemo(
-    () => log.filter((l) => l.id > newsSeen && l.kind === 'telegramm' && isNews(l)).length,
+    () => log.filter((l) => l.id > newsSeen && onTheWire(l) && isNews(l)).length,
     [log, newsSeen, mine, net],
   )
 
@@ -289,6 +289,7 @@ export function GameScreen() {
         markedPort={marked?.portId ?? null}
         markNonce={marked?.nonce ?? 0}
         orders={orders}
+        openOrderPort={state.offenerAuftrag?.from ?? null}
         onPickShip={showPlayer}
         {...(realtime
           ? {
@@ -1707,7 +1708,7 @@ function NewsSheet({
   const [only, setOnly] = useState<Column>(null)
 
   /** Every telegram, for the chip and the count beside it. */
-  const wire = useMemo(() => log.filter((l) => l.kind === 'telegramm'), [log])
+  const wire = useMemo(() => log.filter(onTheWire), [log])
 
   /*
    * A filter shows what it names and nothing else. A house's column is that
@@ -1724,7 +1725,7 @@ function NewsSheet({
     if (!only) return log
     const wanted =
       only.kind === 'telegramm'
-        ? (l: LogLine) => l.kind === 'telegramm'
+        ? onTheWire
         : (l: LogLine) => l.who.includes(only.id)
     return log.filter((l) => l.kind === 'roundStarted' || wanted(l))
   }, [log, only])
@@ -1930,6 +1931,15 @@ function NewsSheet({
 }
 
 /** Worauf das Blatt eingeengt ist: gar nicht, auf ein Haus, oder auf den Draht. */
+/**
+ * What comes over the wire: the houses' telegrams, and the open board's
+ * notices, which a shipper sends to every house at once and which are a
+ * race — so they earn the red figure as well.
+ */
+function onTheWire(l: LogLine): boolean {
+  return l.kind === 'telegramm' || l.kind === 'auftragAusgeschrieben'
+}
+
 type Column = null | { readonly kind: 'haus'; readonly id: string } | { readonly kind: 'telegramm' }
 
 /**
