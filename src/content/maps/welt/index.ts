@@ -14,7 +14,7 @@ import { LEGS } from '../classic/legs'
 import { COUNTRIES_WELT } from './countries'
 import { PORTS_WELT, START_PORTS_WELT } from './ports'
 import { LEGS_WELT } from './legs'
-import { LEGS_PAZIFIK } from './pazifik'
+import { COUNTRIES_PAZIFIK, LEGS_PAZIFIK, PORTS_PAZIFIK } from './pazifik'
 
 /**
  * The whole world: the printed board with the far side of Suez filled in.
@@ -59,8 +59,8 @@ export const WELT_CONFIG = {
 export const RUND_MAP = buildMap({
   id: 'rund',
   name: { de: 'Rund um die Welt', en: 'Round the world' },
-  ports: [...PORTS, ...PORTS_WELT],
-  countries: [...COUNTRIES, ...COUNTRIES_WELT],
+  ports: [...PORTS, ...PORTS_WELT, ...PORTS_PAZIFIK],
+  countries: [...COUNTRIES, ...COUNTRIES_WELT, ...COUNTRIES_PAZIFIK],
   legs: [...LEGS, ...LEGS_WELT, ...LEGS_PAZIFIK],
   startPorts: [...START_PORTS, ...START_PORTS_WELT],
   kmPerPip: 550,

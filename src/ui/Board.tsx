@@ -691,7 +691,19 @@ export function Board({
         </defs>
 
         {/* The world beside the world, either side: the same drawing again,
-            so the plan runs on however far it is dragged. */}
+            so the plan runs on however far it is dragged. Sea and land go
+            down first for all three, and everything on the water after, so a
+            lane or a ship running off one copy's edge is never painted over
+            by the next copy's sea. */}
+        {wrap && (
+          <>
+            <use href={`#${worldId}-grund`} x={-BOARD_W} />
+            <use href={`#${worldId}-grund`} x={BOARD_W} />
+          </>
+        )}
+        <g id={`${worldId}-grund`}>
+          <SeaAndLand H={H} landPaths={landPaths} xy={xy} />
+        </g>
         {wrap && (
           <>
             <use href={`#${worldId}`} x={-BOARD_W} />
@@ -699,7 +711,17 @@ export function Board({
           </>
         )}
         <g id={worldId}>
-          <SeaAndLand H={H} landPaths={landPaths} lanePath={lanePath} xy={xy} />
+          {/*
+            One dotted stroke rather than six hundred little circles: the
+            printed board's look at a fraction of the cost on a telephone.
+          */}
+          <path
+            className="sea-lane"
+            d={lanePath}
+            strokeWidth={1.8}
+            strokeDasharray="0.1 3.2"
+            opacity={0.85}
+          />
 
           {scale >= PIP_ZOOM && (
             <g fill="var(--color-route)">
@@ -976,7 +998,7 @@ export function Board({
 }
 
 /**
- * Ocean, graticule, continents and sea lanes.
+ * Ocean, graticule and continents.
  *
  * None of it changes once the map is built, so it is held apart from the
  * ships: in real-time play the clock re-renders every second, and this is the
@@ -985,12 +1007,10 @@ export function Board({
 const SeaAndLand = memo(function SeaAndLand({
   H,
   landPaths,
-  lanePath,
   xy,
 }: {
   H: number
   landPaths: readonly { continent: string; d: string }[]
-  lanePath: string
   xy: (lat: number, lon: number) => Point
 }) {
   return (
@@ -1019,18 +1039,6 @@ const SeaAndLand = memo(function SeaAndLand({
           />
         ))}
       </g>
-
-      {/*
-        One dotted stroke rather than six hundred little circles: the printed
-        board's look at a fraction of the cost on a telephone.
-      */}
-      <path
-        className="sea-lane"
-        d={lanePath}
-        strokeWidth={1.8}
-        strokeDasharray="0.1 3.2"
-        opacity={0.85}
-      />
     </>
   )
 })

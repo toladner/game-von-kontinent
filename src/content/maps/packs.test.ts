@@ -173,9 +173,15 @@ describe('the plan that goes round the world', () => {
       expect(Math.abs(node.lon), node.id).toBeLessThanOrEqual(180)
     }
     // A Pacific mark lies out in the Pacific, not back across Africa.
-    const mid = RUND_PACK.map.nodes.filter((n) => n.id.startsWith('sea:yokohama~sanfrancisco'))
+    const mid = RUND_PACK.map.nodes.filter((n) => n.id.startsWith('sea:yokohama~honolulu'))
     expect(mid.length).toBeGreaterThan(5)
     expect(mid.every((n) => n.lon > 135 || n.lon < -120)).toBe(true)
+  })
+
+  it('calls at Honolulu on the way from Sydney to America', () => {
+    const route = routeTo(rund, 'sydney', null, 'sanfrancisco')
+    expect(route).toContain('honolulu')
+    expect(rund.portsById.get('honolulu')).toBeTruthy()
   })
 
   it('leaves the world plan exactly as it was', () => {
