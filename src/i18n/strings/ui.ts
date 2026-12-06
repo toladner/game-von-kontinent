@@ -114,6 +114,10 @@ export const UI = {
     de: 'Ein voller Laderaum leidet im Sturm dann mehr als ein leichter: je mehr Posten an Bord, desto größer die Gefahr für jeden.',
     en: 'A full hold then fares worse in a gale than a light one: the more lots aboard, the greater the risk to each.',
   },
+  'settings.rules.hint.turn': {
+    de: 'Ein Schiff auf See darf auf neuem Kurs im nächsten Hafen wenden und zurückfahren, statt den weiten Weg nach vorn zu nehmen.',
+    en: 'A ship at sea on a new course may turn in the next harbour and come back, instead of taking the long way forward.',
+  },
   'settings.rules.hint.from': {
     de: 'Gilt ab dem Augenblick, in dem Sie es übernehmen — der bisherige Verlauf bleibt unangetastet.',
     en: 'It holds from the moment you adopt it — the season so far is untouched.',

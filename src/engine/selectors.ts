@@ -220,7 +220,7 @@ export function sellDestinations(
   limit = 3,
 ): readonly SellDestination[] {
   const ship = flagship(player)
-  const dist = distancesFrom(ctx, ship.nodeId, ship.cameFrom)
+  const dist = distancesFrom(ctx, ship.nodeId, ship.cameFrom, state.config.turnInPort === true)
 
   const rows: SellDestination[] = []
   for (const port of ctx.portsById.values()) {
@@ -327,6 +327,14 @@ export function voyageTimesFrom(
   vehicle: VehicleInstance,
 ): ReadonlyMap<NodeId, number> {
   const from = vehicle.nodeId
+  if (state.config.turnInPort === true) {
+    const times = new Map<NodeId, number>()
+    const reached = reachFrom(ctx, from, vehicle.cameFrom, (a, b) =>
+      legMsFor(ctx, state, vehicle, a, b),
+    )
+    for (const [node, r] of reached) times.set(node, r.ms)
+    return times
+  }
   const all = ctx.graph.neighbours.get(from) ?? []
   const forward = all.filter((n) => n !== vehicle.cameFrom)
   const seeds = forward.length > 0 ? forward : all
@@ -392,12 +400,83 @@ export function voyageEndsAt(
   return at
 }
 
+/** One step of a search that remembers which way the ship is facing. */
+interface Reach {
+  readonly node: NodeId
+  /** The mark she came from, which at sea she may not go straight back to. */
+  readonly prev: NodeId | null
+  readonly parent: Reach | null
+  readonly pips: number
+  readonly ms: number
+}
+
+/**
+ * Every node a ship can reach, by the fewest marks, under edition 6.
+ *
+ * The search walks *headings* rather than places: being at a mark having
+ * come from the east is a different position from being there having come
+ * from the west, because at sea she may only carry on. In a harbour she may
+ * put about, so there the heading is forgotten. That is what lets a course
+ * run on to the next harbour, turn, and come back over the same water —
+ * which a search over places alone can never find, since it will not visit
+ * a mark twice.
+ *
+ * Breadth first with neighbours in their stable order, so the same position
+ * always gives the same route, on every device.
+ */
+function reachFrom(
+  ctx: EngineContext,
+  from: NodeId,
+  cameFrom: NodeId | null,
+  leg: (a: NodeId, b: NodeId) => number = () => 0,
+): ReadonlyMap<NodeId, Reach> {
+  const inPort = (id: NodeId) => isPort(ctx.graph.nodesById.get(id))
+  const key = (r: Reach) => (inPort(r.node) ? r.node : `${r.node}<${r.prev ?? ''}`)
+
+  const start: Reach = { node: from, prev: cameFrom, parent: null, pips: 0, ms: 0 }
+  const best = new Map<NodeId, Reach>([[from, start]])
+  const seen = new Set<string>([key(start)])
+  let frontier: Reach[] = [start]
+
+  while (frontier.length > 0) {
+    const next: Reach[] = []
+    for (const r of frontier) {
+      const all = ctx.graph.neighbours.get(r.node) ?? []
+      const forward = inPort(r.node) ? all : all.filter((n) => n !== r.prev)
+      // A mark with nowhere on to go is the end of a line; there is nothing
+      // to do but come back.
+      for (const n of forward.length > 0 ? forward : all) {
+        const step: Reach = {
+          node: n,
+          prev: r.node,
+          parent: r,
+          pips: r.pips + 1,
+          ms: r.ms + leg(r.node, n),
+        }
+        const k = key(step)
+        if (seen.has(k)) continue
+        seen.add(k)
+        if (!best.has(n)) best.set(n, step)
+        next.push(step)
+      }
+    }
+    frontier = next
+  }
+  return best
+}
+
 /** Distance in pips from a node to every other node, honouring the no-turn rule. */
 export function distancesFrom(
   ctx: EngineContext,
   from: NodeId,
   cameFrom: NodeId | null,
+  turnInPort = false,
 ): ReadonlyMap<NodeId, number> {
+  if (turnInPort) {
+    const dist = new Map<NodeId, number>()
+    for (const [node, r] of reachFrom(ctx, from, cameFrom)) dist.set(node, r.pips)
+    return dist
+  }
   const all = ctx.graph.neighbours.get(from) ?? []
   const forward = all.filter((n) => n !== cameFrom)
   const seeds = forward.length > 0 ? forward : all
@@ -431,8 +510,18 @@ export function routeTo(
   from: NodeId,
   cameFrom: NodeId | null,
   target: PortId,
+  turnInPort = false,
 ): NodeId[] {
   if (from === target) return []
+  if (turnInPort) {
+    let r = reachFrom(ctx, from, cameFrom).get(target)
+    const path: NodeId[] = []
+    while (r && r.parent) {
+      path.unshift(r.node)
+      r = r.parent
+    }
+    return path
+  }
   const all = ctx.graph.neighbours.get(from) ?? []
   const forward = all.filter((n) => n !== cameFrom)
   const seeds = forward.length > 0 ? forward : all
@@ -478,7 +567,7 @@ export function marketReport(
   limit = 6,
 ): readonly Destination[] {
   const ship = flagship(player)
-  const dist = distancesFrom(ctx, ship.nodeId, ship.cameFrom)
+  const dist = distancesFrom(ctx, ship.nodeId, ship.cameFrom, state.config.turnInPort === true)
   const held = new Set(ship.cargo.map((c) => c.goodId))
   // Computed once for the whole chart rather than per harbour: one traversal
   // instead of a hundred.

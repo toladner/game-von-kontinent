@@ -1425,7 +1425,13 @@ export function applyAction(
       }
 
       const origin = courseOrigin(draft as GameState, ship)
-      const onward = routeTo(ctx, origin.node, origin.cameFrom, action.to)
+      const onward = routeTo(
+        ctx,
+        origin.node,
+        origin.cameFrom,
+        action.to,
+        draft.config.turnInPort === true,
+      )
       // Nothing onward means one of two things: no line leads there at all,
       // or the mark she is already running to is the harbour now wanted — in
       // which case the new course is simply a very short one.
@@ -1922,7 +1928,13 @@ function resolvePigeons(ctx: EngineContext, draft: Draft, events: GameEvent[]): 
       // The captain must be where the letter was addressed, and free to sail.
       if (!ship || ship.nodeId !== pigeon.toNode || ship.voyage) continue
 
-      const route = routeTo(ctx, ship.nodeId, ship.cameFrom, pigeon.order.destination)
+      const route = routeTo(
+        ctx,
+        ship.nodeId,
+        ship.cameFrom,
+        pigeon.order.destination,
+        draft.config.turnInPort === true,
+      )
       if (route.length > 0) {
         const legMs = legMsFor(ctx, draft as GameState, ship, ship.nodeId, route[0]!)
         const castOff = castOffMs(draft as GameState, ship)
@@ -2141,6 +2153,7 @@ function applyAdoptRules(
     weatherAtSeaOnly: stand.weatherAtSeaOnly,
     weatherCatchPercent: stand.weatherCatchPercent,
     loadRiskPercentPerLot: stand.loadRiskPercentPerLot,
+    turnInPort: stand.turnInPort,
   }
   draft.deck = draft.deck.map(swap)
   // The card still standing over the market keeps its place too, so a notice

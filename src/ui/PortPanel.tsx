@@ -850,7 +850,7 @@ export function PortPreviewSheet({
     ? []
     : origin.node === portId
       ? [portId]
-      : routeTo(ctx, origin.node, origin.cameFrom, portId)
+      : routeTo(ctx, origin.node, origin.cameFrom, portId, state.config.turnInPort === true)
   const eta =
     route.length === 0
       ? null

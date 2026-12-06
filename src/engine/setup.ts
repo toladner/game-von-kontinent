@@ -108,6 +108,7 @@ export function createGame(ctx: EngineContext, options: NewGameOptions = {}): Ga
     weatherAtSeaOnly: stand.weatherAtSeaOnly,
     weatherCatchPercent: stand.weatherCatchPercent,
     loadRiskPercentPerLot: stand.loadRiskPercentPerLot,
+    turnInPort: stand.turnInPort,
     ...(options.totalRounds ? { totalRounds: options.totalRounds } : {}),
     ...(options.startingCapital ? { startingCapital: options.startingCapital } : {}),
     ...(options.travel ? { travel: options.travel } : {}),

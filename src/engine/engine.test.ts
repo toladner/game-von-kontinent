@@ -2356,3 +2356,44 @@ describe('choosing a colour ashore', () => {
     expect(late.state.players[0]!.colorIndex).toBe(0)
   })
 })
+
+describe('turning in harbour on a new course (edition 6)', () => {
+  // A long lane: harbour, a run of open-water marks, harbour.
+  const chain = (() => {
+    for (const port of ctx.portsById.keys()) {
+      for (const first of ctx.graph.neighbours.get(port) ?? []) {
+        if (!first.startsWith('sea:')) continue
+        const marks = [port, first]
+        while (marks[marks.length - 1]!.startsWith('sea:')) {
+          const here = marks[marks.length - 1]!
+          const on = (ctx.graph.neighbours.get(here) ?? []).find((n) => n !== marks[marks.length - 2])
+          if (!on) break
+          marks.push(on)
+        }
+        if (marks.length >= 6 && ctx.portsById.has(marks[marks.length - 1]!)) return marks
+      }
+    }
+    throw new Error('no long lane')
+  })()
+
+  it('runs on to the next harbour, puts about there, and comes back', () => {
+    const behind = chain[0]!
+    const ahead = chain[chain.length - 1]!
+    const at = chain[2]!
+    const route = routeTo(ctx, at, chain[1]!, behind, true)
+    expect(route[route.length - 1]).toBe(behind)
+    expect(route).toContain(ahead)
+    // Back the way she came, and nowhere did she turn on the spot at sea.
+    const walked = [at, ...route]
+    for (let i = 2; i < walked.length; i++) {
+      if (walked[i] === walked[i - 2]) expect(ctx.portsById.has(walked[i - 1]!)).toBe(true)
+    }
+    const old = routeTo(ctx, at, chain[1]!, behind)
+    if (old.length > 0) expect(route.length).toBeLessThanOrEqual(old.length)
+  })
+
+  it('opens new tables under it, and leaves older ones on the old planner', () => {
+    expect(createGame(ctx, { regeln: REGELSTAND }).config.turnInPort).toBe(true)
+    expect(createGame(ctx, { regeln: 5 }).config.turnInPort).toBe(false)
+  })
+})

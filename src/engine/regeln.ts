@@ -48,8 +48,13 @@
  *     night stands to lose a good deal more than a few lots carried far.
  *     The misfortunes that find one ship — fire, water in the hold — find
  *     the fuller ones first.
+ * 6 — a ship may turn in harbour on a new course. A captain told at sea to
+ *     make for a harbour behind him used to be routed only forwards, the
+ *     long way round or not at all, because the planner would not sail the
+ *     same water twice. Now he runs on to the next harbour, puts about there
+ *     and comes back. Turning on the spot at sea stays barred.
  */
-export const REGELSTAND = 5
+export const REGELSTAND = 6
 
 /**
  * The most any one lot stands to suffer in a single gale, in a hundred,
@@ -84,6 +89,12 @@ export interface Regeln {
    * number the card prints, however full she is.
    */
   readonly loadRiskPercentPerLot: number
+  /**
+   * Whether a course may put about in a harbour along the way and come back
+   * over water already crossed. False is the old planner, which never sailed
+   * the same mark twice.
+   */
+  readonly turnInPort: boolean
 }
 
 /**
@@ -97,6 +108,7 @@ export function regelnFuer(regeln: number): Regeln {
   // at sea meets about one gale in twenty hours. Twelve lots through a night
   // then lose about two, where they used to lose a fifth of one; two or three
   // lots ride it out better than they did.
+  if (regeln >= 6) return { ...regelnFuer(5), regeln: 6, turnInPort: true }
   if (regeln >= 5) return { ...regelnFuer(2), regeln: 5, loadRiskPercentPerLot: 3 }
   if (regeln >= 4) return { ...regelnFuer(2), regeln: 4 }
   if (regeln >= 3) return { ...regelnFuer(2), regeln: 3 }
@@ -109,9 +121,16 @@ export function regelnFuer(regeln: number): Regeln {
       // 3.9 posten a day at 100, and about one a day at this.
       weatherCatchPercent: 40,
       loadRiskPercentPerLot: 0,
+      turnInPort: false,
     }
   }
-  return { regeln: 1, weatherAtSeaOnly: false, weatherCatchPercent: 100, loadRiskPercentPerLot: 0 }
+  return {
+    regeln: 1,
+    weatherAtSeaOnly: false,
+    weatherCatchPercent: 100,
+    loadRiskPercentPerLot: 0,
+    turnInPort: false,
+  }
 }
 
 /** What a content pack states, so a bare pack is at the current edition. */
@@ -120,4 +139,5 @@ export const AKTUELLE_REGELN: Regeln = {
   weatherAtSeaOnly: regelnFuer(REGELSTAND).weatherAtSeaOnly,
   weatherCatchPercent: regelnFuer(REGELSTAND).weatherCatchPercent,
   loadRiskPercentPerLot: regelnFuer(REGELSTAND).loadRiskPercentPerLot,
+  turnInPort: regelnFuer(REGELSTAND).turnInPort,
 }

@@ -483,6 +483,11 @@ export interface RuleConfig {
   readonly weatherCatchPercent: number
   /** Per lot aboard, the chance each lot is caught by heavy weather. See `Regeln`. */
   readonly loadRiskPercentPerLot: number
+  /**
+   * Whether a course may put about in a harbour and come back. Absent on a
+   * table saved before the field existed, which is the old planner.
+   */
+  readonly turnInPort?: boolean
 }
 
 // ---------------------------------------------------------------------------

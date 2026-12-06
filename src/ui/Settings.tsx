@@ -211,6 +211,9 @@ export function SettingsSheet({
                     {state.config.regeln < 5 &&
                       state.config.konjunkturMode === 'erweitert' &&
                       `${t('settings.rules.hint.load')} `}
+                    {state.config.regeln < 6 &&
+                      state.config.travel === 'echtzeit' &&
+                      `${t('settings.rules.hint.turn')} `}
                     {t('settings.rules.hint.from')}
                   </p>
                 </>
