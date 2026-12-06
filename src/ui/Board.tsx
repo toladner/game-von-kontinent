@@ -1091,9 +1091,12 @@ const Ship = memo(function Ship({
       )}
       <g transform="translate(-8 -6) scale(0.5)">
         <path d="M2 22h30l-5 8H7z" fill={color} />
-        <path d="M8 21V8h14l7 7v6z" fill={color} opacity={0.85} />
-        <rect x="12" y="0" width="2.5" height="9" fill={color} />
-        <rect x="19" y="2" width="2.5" height="7" fill={color} />
+        {/* Funnels under a black cap, as the lines paint them, and an ink outline. */}
+        <rect x="12" y="0" width="2.5" height="9" fill={color} stroke="#2a2118" strokeWidth={0.6} />
+        <rect x="19" y="2" width="2.5" height="7" fill={color} stroke="#2a2118" strokeWidth={0.6} />
+        <rect x="12" y="0" width="2.5" height="2" fill="#2a2118" />
+        <rect x="19" y="2" width="2.5" height="2" fill="#2a2118" />
+        <path d="M8 21V8h14l7 7v6z" fill={color} fillOpacity={0.85} stroke="#2a2118" strokeWidth={0.7} strokeLinejoin="round" />
         {crates.map((heaped, i) => {
           const lot = lots[i] ?? ''
           const damaged = lot.includes('!')
