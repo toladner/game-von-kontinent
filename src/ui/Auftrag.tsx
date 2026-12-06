@@ -3,7 +3,7 @@ import { tradeContact } from '@engine/persona'
 import { goodOf, portOf, type EngineContext } from '@engine/context'
 import { exportsAt, sellPriceAt } from '@engine/market'
 import { auftragPenalty, DAMAGED_PREMIUM_RATE, lotForAuftrag } from '@engine/auftraege'
-import { closureAt, courseOrigin, voyageTimesFrom } from '@engine/selectors'
+import { closureAt, courseOrigin, quoteSale, voyageTimesFrom } from '@engine/selectors'
 import {
   flagship,
   type Frachtauftrag,
@@ -244,7 +244,11 @@ export function AuftragDeliverySheet({
   const premium = lot?.damaged
     ? Math.round((auftrag.premium * DAMAGED_PREMIUM_RATE) / 1000) * 1000
     : auftrag.premium
-  const price = sellPriceAt(ctx, state, auftrag.to, auftrag.goodId)
+  // What the consignee pays for the lot actually handed over, priced as the
+  // engine prices it — a lot that met the weather fetches the damaged rate.
+  const price = lot
+    ? quoteSale(ctx, state, lot, auftrag.to).price
+    : sellPriceAt(ctx, state, auftrag.to, auftrag.goodId)
 
   return (
     <Sheet
@@ -256,7 +260,7 @@ export function AuftragDeliverySheet({
       footer={
         lot ? (
           <button className="btn btn-primary w-full text-base" onClick={onDeliver}>
-            {t('auftrag.deliver.button')} · +{num(premium + (lot.damaged ? price / 2 : price))}
+            {t('auftrag.deliver.button')} · +{num(premium + price)}
           </button>
         ) : (
           <button className="btn w-full text-base" onClick={onLater}>
