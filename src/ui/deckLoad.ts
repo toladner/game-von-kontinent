@@ -7,9 +7,11 @@
  * the deck, then four on top, then three, each a little larger or smaller
  * than the next, the upper ones a touch askew where the lashings give.
  *
- * The wobble is drawn from the ship's id rather than from Math.random, so the
- * heap is the same on every frame and every device, and a crate bought does
- * not reshuffle the ones already aboard.
+ * The wobble is drawn from a seed rather than from Math.random, so the heap is
+ * the same on every frame and every device. The seed is the ship and what is
+ * aboard (see `heapSeed`): the heap holds still while nothing happens to the
+ * cargo, and is restacked — once — whenever a lot is bought, sold, lost or
+ * soaked, the way a deck load is when the hands put their backs into it.
  *
  * Coordinates are the ship drawing's own: the deck runs from x 2 to 32 at
  * y 22, and the pile grows upwards from it.
@@ -41,6 +43,29 @@ function stream(seed: string): () => number {
     h ^= h >>> 16
     return (h >>> 0) / 4294967296
   }
+}
+
+/**
+ * What the heap is seeded from: the ship and every lot aboard as it stands.
+ * Lots keep their uid from purchase to sale, so this changes exactly when the
+ * load does, and never on a tick of the clock.
+ */
+export function heapSeed(
+  vehicleId: string,
+  cargo: readonly { readonly uid: string; readonly damaged?: boolean }[],
+): string {
+  return `${vehicleId}|${cargo.map((c) => (c.damaged ? `${c.uid}!` : c.uid)).join(',')}`
+}
+
+/** The same items in an order drawn from `seed`: shuffled, but steadily. */
+export function shuffled<T>(items: readonly T[], seed: string): T[] {
+  const next = stream(`shuffle:${seed}`)
+  const out = [...items]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1))
+    ;[out[i], out[j]] = [out[j]!, out[i]!]
+  }
+  return out
 }
 
 export function deckLoad(count: number, seed: string): DeckCrate[] {

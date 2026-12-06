@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deckLoad, MAX_DECK_LOAD } from './deckLoad'
+import { deckLoad, heapSeed, MAX_DECK_LOAD, shuffled } from './deckLoad'
 
 describe('the deck load', () => {
   it('draws up to twelve crates, and no more however full the hold', () => {
@@ -9,10 +9,25 @@ describe('the deck load', () => {
     expect(deckLoad(0, 'v1')).toHaveLength(0)
   })
 
-  it('stacks the same heap on every frame, and keeps it as crates are added', () => {
+  it('stacks the same heap on every frame', () => {
     expect(deckLoad(7, 'v1')).toEqual(deckLoad(7, 'v1'))
-    // A crate bought does not reshuffle the ones already aboard.
-    expect(deckLoad(8, 'v1').slice(0, 5)).toEqual(deckLoad(5, 'v1'))
+  })
+
+  it('restacks when the load changes, and only then', () => {
+    const aboard = [{ uid: 'a' }, { uid: 'b' }, { uid: 'c' }, { uid: 'd' }, { uid: 'e' }]
+    const before = heapSeed('v1', aboard)
+    // The same lots, asked again on the next tick: nothing moves.
+    expect(heapSeed('v1', aboard.map((c) => ({ ...c })))).toBe(before)
+    // A lot bought, or one soaked by the weather: the hands restack.
+    expect(heapSeed('v1', [...aboard, { uid: 'f' }])).not.toBe(before)
+    expect(heapSeed('v1', [{ uid: 'a', damaged: true }, ...aboard.slice(1)])).not.toBe(before)
+  })
+
+  it('shuffles steadily: the same seed, the same order, nothing lost', () => {
+    const lots = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+    expect(shuffled(lots, 's1')).toEqual(shuffled(lots, 's1'))
+    expect([...shuffled(lots, 's1')].sort()).toEqual(lots)
+    expect(shuffled(lots, 's1')).not.toEqual(shuffled(lots, 's2'))
   })
 
   it('stacks each ship its own way', () => {

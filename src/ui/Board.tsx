@@ -10,7 +10,7 @@ import { flagship, voyageProgress } from '@engine/state'
 import land from '@content/geo/land.json'
 import { PLAYER_COLORS } from '@app/store'
 import { CATEGORY_INK } from './Cargo'
-import { deckLoad, MAX_DECK_LOAD } from './deckLoad'
+import { deckLoad, heapSeed, MAX_DECK_LOAD, shuffled } from './deckLoad'
 import { lotForAuftrag } from '@engine/auftraege'
 
 const BOARD_W = 1200
@@ -869,7 +869,6 @@ export function Board({
             s ? (
               <Ship
                 key={s.vehicle.id}
-                vehicleId={s.vehicle.id}
                 player={s.player}
                 x={s.pos.x}
                 y={s.pos.y}
@@ -877,6 +876,7 @@ export function Board({
                 active={s.vehicle.id === flagship(s.player).id && s.vehicle.nodeId === focusNode}
                 nudge={s.nudge}
                 load={deckTokens(ctx, s.player, s.vehicle)}
+                heap={heapSeed(s.vehicle.id, s.vehicle.cargo)}
                 sailing={s.sailing}
                 believed={s.vehicle.unseen === true}
               />
@@ -998,16 +998,21 @@ const SeaAndLand = memo(function SeaAndLand({
 /**
  * The lots aboard as the deck heap wants them: each its trade, `!` if the
  * weather got to it, `^` if it is the lot a freight order is waiting for.
- * That lot goes last, so it lands on top of the heap where its flag shows.
+ * Stowed in an order shuffled from `heapSeed`, so the heap is restacked when
+ * the load changes and not otherwise; the order's lot goes last, so it lands
+ * on top of the heap where its flag shows.
  */
 function deckTokens(ctx: EngineContext, player: PlayerState, vehicle: VehicleInstance): string {
   const order = player.auftrag?.status === 'angenommen' ? player.auftrag : null
   const flagged =
     order && vehicle.id === flagship(player).id ? lotForAuftrag(vehicle.cargo, order) : undefined
-  const lots = vehicle.cargo.slice(0, MAX_DECK_LOAD + 1)
-  const ordered = flagged ? [...lots.filter((c) => c !== flagged), flagged] : lots
-  return ordered
-    .slice(-MAX_DECK_LOAD)
+  const rest = shuffled(
+    vehicle.cargo.filter((c) => c !== flagged),
+    heapSeed(vehicle.id, vehicle.cargo),
+  )
+  const stowed = flagged ? [...rest.slice(0, MAX_DECK_LOAD - 1), flagged] : rest
+  return stowed
+    .slice(0, MAX_DECK_LOAD)
     .map(
       (c) =>
         `${ctx.goodsById.get(c.goodId)?.category ?? ''}${c.damaged ? '!' : ''}${c === flagged ? '^' : ''}`,
@@ -1026,7 +1031,6 @@ function portFlag(x: number, y: number, width = 9): string {
 }
 
 const Ship = memo(function Ship({
-  vehicleId,
   player,
   x,
   y,
@@ -1034,11 +1038,10 @@ const Ship = memo(function Ship({
   active,
   nudge,
   load,
+  heap,
   sailing,
   believed = false,
 }: {
-  /** Seeds the heap on deck, so each ship stacks its own way. */
-  vehicleId: string
   player: PlayerState
   x: number
   y: number
@@ -1047,6 +1050,8 @@ const Ship = memo(function Ship({
   nudge: number
   /** What `deckTokens` makes of the hold: a string, so the memo holds. */
   load: string
+  /** `heapSeed` of the hold: how this ship's heap is stacked just now. */
+  heap: string
   sailing: boolean
   /** Sicht "realistisch": drawn where she was last reported, not where she is. */
   believed?: boolean
@@ -1055,7 +1060,7 @@ const Ship = memo(function Ship({
   const deg = (heading * 180) / Math.PI
   const flip = Math.abs(deg) > 90 ? -1 : 1
   const lots = load ? load.split(',') : []
-  const crates = useMemo(() => deckLoad(lots.length, vehicleId), [lots.length, vehicleId])
+  const crates = useMemo(() => deckLoad(lots.length, heap), [lots.length, heap])
   return (
     <g
       transform={`translate(${x} ${y - 4 + nudge}) scale(${flip} 1)`}
