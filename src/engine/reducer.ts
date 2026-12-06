@@ -16,7 +16,7 @@ import type {
 import { flagship } from './state'
 import { seeVehicle } from './fog'
 import { makePersona, makeShipIdentity } from './persona'
-import { REGELSTAND, regelnFuer } from './regeln'
+import { lotRiskPercent, REGELSTAND, regelnFuer } from './regeln'
 import { nextInt } from './rng'
 import { cardSwap, goodOf, type EngineContext } from './context'
 import {
@@ -288,9 +288,32 @@ function unlucky(
   // The fire is put out in time rather more often than not, same as a ship
   // rides out a gale. One card is one card; it should not be a certainty.
   if (!weatherFinds(draft)) return null
+  if (draft.config.loadRiskPercentPerLot > 0) return heaviest(draft, laden)
   const [choice, rng] = nextInt(draft.rng, laden.length)
   draft.rng = rng
   return laden[choice]!
+}
+
+/**
+ * Edition 5: the misfortune that finds one ship finds a full one first.
+ *
+ * Weighted by the square of the lots aboard, which is what the gales do too:
+ * each lot is likelier to suffer the more there are stowed beside it, so a
+ * hold with twice the lots carries four times the risk. A fire breaks out in
+ * a crammed hold, and pirates look for the ship low in the water.
+ */
+function heaviest(draft: Draft, laden: Array<[number, string]>): [number, string] {
+  const lots = laden.map(
+    ([i, id]) => draft.players[i]!.fleet.find((v) => v.id === id)!.cargo.length,
+  )
+  const total = lots.reduce((sum, n) => sum + n * n, 0)
+  let [roll, rng] = nextInt(draft.rng, total)
+  draft.rng = rng
+  for (let k = 0; k < laden.length; k++) {
+    roll -= lots[k]! * lots[k]!
+    if (roll < 0) return laden[k]!
+  }
+  return laden[laden.length - 1]!
 }
 
 /**
@@ -501,11 +524,41 @@ function forEachShipIn(
         if (!exposedToWeather(ctx, draft as GameState, ship)) continue
         // Rolled per hull, and only for hulls actually in the weather, so a
         // quiet ocean costs the dice nothing and the odds mean what they say.
-        if (ship.cargo.length > 0 && !weatherFinds(draft)) continue
+        // From edition 5 the lots are rolled for instead; see `lotsCaught`.
+        const byLot = draft.config.loadRiskPercentPerLot > 0
+        if (ship.cargo.length > 0 && !byLot && !weatherFinds(draft)) continue
       }
       hit(i, ship)
     }
   }
+}
+
+/**
+ * How many of a ship's lots a gale takes, from the number its card prints.
+ *
+ * Up to edition 4 the ship was rolled for and then lost the printed number,
+ * so a full hold was the *safer* one in proportion: twelve lots lost one
+ * where two lots lost one. That made filling the hold all day and sailing it
+ * through the night the way to play, and the game is meant to be played in
+ * passing. So each lot is now rolled for, and each lot's chance grows with
+ * the lots stowed beside it — deck cargo, lashings that give, a ship low in
+ * the water — up to `LOAD_RISK_CAP_PERCENT`. The card's number scales it.
+ *
+ * Dearest first still decides *which* lots, as `jettison` and `spoil` always
+ * did; this only decides how many.
+ */
+function lotsCaught(draft: Draft, ship: VehicleInstance, printed: number): number {
+  const perLot = draft.config.loadRiskPercentPerLot
+  if (perLot <= 0) return printed
+  const lots = ship.cargo.length
+  const chance = lotRiskPercent(perLot, lots, printed)
+  let caught = 0
+  for (let i = 0; i < lots; i++) {
+    const [roll, rng] = nextInt(draft.rng, 100)
+    draft.rng = rng
+    if (roll < chance) caught += 1
+  }
+  return caught
 }
 
 /**
@@ -672,7 +725,10 @@ function applyEffect(
         ctx,
         draft,
         effect.continent,
-        (i, ship) => jettison(draft, i, ship.id, effect.lose, effect.title, events),
+        (i, ship) => {
+          const lost = lotsCaught(draft, ship, effect.lose)
+          if (lost > 0) jettison(draft, i, ship.id, lost, effect.title, events)
+        },
         true,
       )
       return
@@ -683,7 +739,10 @@ function applyEffect(
         ctx,
         draft,
         effect.continent,
-        (i, ship) => spoil(draft, i, ship.id, effect.count, effect.title, events),
+        (i, ship) => {
+          const hit = lotsCaught(draft, ship, effect.count)
+          if (hit > 0) spoil(draft, i, ship.id, hit, effect.title, events)
+        },
         true,
       )
       return
@@ -2080,6 +2139,7 @@ function applyAdoptRules(
     regeln: stand.regeln,
     weatherAtSeaOnly: stand.weatherAtSeaOnly,
     weatherCatchPercent: stand.weatherCatchPercent,
+    loadRiskPercentPerLot: stand.loadRiskPercentPerLot,
   }
   draft.deck = draft.deck.map(swap)
   // The card still standing over the market keeps its place too, so a notice

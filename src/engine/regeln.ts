@@ -40,8 +40,31 @@
  *     East Asia two and three times as often as one anywhere else. And the
  *     weather can now be on a ship's side: a fair wind on every continent,
  *     and one on every sea. See `KONJUNKTUR_ERWEITERT`.
+ * 4 — the open board: now and then a freight order for whoever gets there
+ *     first. See `openBoardRoll`.
+ * 5 — a full hold rides worse. Heavy weather rolls for every lot aboard
+ *     rather than for the ship, and each lot's chance grows with how many
+ *     are stowed beside it, so a hold filled all day and sailed through the
+ *     night stands to lose a good deal more than a few lots carried far.
+ *     The misfortunes that find one ship — fire, water in the hold — find
+ *     the fuller ones first.
  */
-export const REGELSTAND = 4
+export const REGELSTAND = 5
+
+/**
+ * The most any one lot stands to suffer in a single gale, in a hundred,
+ * however crammed the hold. Past it a bigger load costs only in proportion.
+ */
+export const LOAD_RISK_CAP_PERCENT = 50
+
+/**
+ * Each lot's chance in a hundred of being caught by a gale whose card prints
+ * `printed`, aboard a ship carrying `lots`. Nought where the table rolls for
+ * the ship instead.
+ */
+export function lotRiskPercent(perLot: number, lots: number, printed = 1): number {
+  return Math.min(LOAD_RISK_CAP_PERCENT, printed * perLot * lots)
+}
 
 /** The rules an edition settles, as the reducer wants to ask them. */
 export interface Regeln {
@@ -55,6 +78,12 @@ export interface Regeln {
    * gales work and was most of why the extended deck felt like a tax.
    */
   readonly weatherCatchPercent: number
+  /**
+   * Chance in a hundred, per lot aboard, that heavy weather finds each lot.
+   * Nought is the old way: the ship is rolled for, and if found loses the
+   * number the card prints, however full she is.
+   */
+  readonly loadRiskPercentPerLot: number
 }
 
 /**
@@ -64,6 +93,11 @@ export interface Regeln {
  * the exceptions they are.
  */
 export function regelnFuer(regeln: number): Regeln {
+  // Measured with the edition 3 deck at a turn every forty minutes: a ship
+  // at sea meets about one gale in twenty hours. Twelve lots through a night
+  // then lose about two, where they used to lose a fifth of one; two or three
+  // lots ride it out better than they did.
+  if (regeln >= 5) return { ...regelnFuer(2), regeln: 5, loadRiskPercentPerLot: 3 }
   if (regeln >= 4) return { ...regelnFuer(2), regeln: 4 }
   if (regeln >= 3) return { ...regelnFuer(2), regeln: 3 }
   if (regeln >= 2) {
@@ -74,9 +108,10 @@ export function regelnFuer(regeln: number): Regeln {
       // introduced this: four houses that never let a ship rest were losing
       // 3.9 posten a day at 100, and about one a day at this.
       weatherCatchPercent: 40,
+      loadRiskPercentPerLot: 0,
     }
   }
-  return { regeln: 1, weatherAtSeaOnly: false, weatherCatchPercent: 100 }
+  return { regeln: 1, weatherAtSeaOnly: false, weatherCatchPercent: 100, loadRiskPercentPerLot: 0 }
 }
 
 /** What a content pack states, so a bare pack is at the current edition. */
@@ -84,4 +119,5 @@ export const AKTUELLE_REGELN: Regeln = {
   regeln: REGELSTAND,
   weatherAtSeaOnly: regelnFuer(REGELSTAND).weatherAtSeaOnly,
   weatherCatchPercent: regelnFuer(REGELSTAND).weatherCatchPercent,
+  loadRiskPercentPerLot: regelnFuer(REGELSTAND).loadRiskPercentPerLot,
 }

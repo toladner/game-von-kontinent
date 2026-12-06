@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CLASSIC_PACK } from '@content/maps/classic'
 import { createContext, erweitertFuer } from './context'
 import { createGame, openingActions, termsOf } from './setup'
-import { REGELSTAND } from './regeln'
+import { LOAD_RISK_CAP_PERCENT, REGELSTAND } from './regeln'
 import { applyAction, replay, TELEGRAM_LIMIT } from './reducer'
 import {
   buyOffers,
@@ -1357,9 +1357,14 @@ describe('weather over one part of the world', () => {
    * one roll and one test of its own, and letting it into the others would
    * only make them flake.
    */
+  /**
+   * Weather that finds every ship in it and takes what the card prints: the
+   * first edition's certainty, so a test can ask what a gale does without
+   * asking the dice whether it came. Lots are not rolled for one by one.
+   */
   const certain = (s: GameState): GameState => ({
     ...s,
-    config: { ...s.config, weatherCatchPercent: 100 },
+    config: { ...s.config, weatherCatchPercent: 100, loadRiskPercentPerLot: 0 },
   })
 
   const damagedOf = (s: GameState, i: number) =>
@@ -1576,12 +1581,15 @@ describe('weather over one part of the world', () => {
    * name the one this seed's ship is actually in — otherwise the sweep
    * measures how often a house happens to start in the Nordsee.
    */
-  const sweep = (pick: (s: GameState) => KonjunkturCard) => {
+  const sweep = (
+    pick: (s: GameState) => KonjunkturCard,
+    rules: (s: GameState) => GameState = (s) => s,
+  ) => {
     let inPort = 0
     let atSea = 0
     const seeds = 40
     for (let i = 0; i < seeds; i++) {
-      const alongside = laden(seatedRealtime(`sweep${i}`), 'a')
+      const alongside = laden(rules(seatedRealtime(`sweep${i}`)), 'a')
       const card = pick(alongside)
       if (turn(alongside, card).events.some((e) => e.type === 'cargoLost')) inPort++
       if (turn(underWay(alongside, 'a'), card).events.some((e) => e.type === 'cargoLost')) atSea++
@@ -1607,17 +1615,76 @@ describe('weather over one part of the world', () => {
     // Every hull in the ocean losing a posten every time is not weather, it
     // is a fee, and it was most of why the extended deck felt like one. The
     // odds are a rule of the table, so the test asks the table for them
-    // rather than hard-coding the number here.
+    // rather than hard-coding the number here. Editions 2 to 4, which roll
+    // for the ship; edition 5 rolls for the lots, below.
+    const shipRolled = (t: GameState): GameState => ({
+      ...t,
+      config: { ...t.config, loadRiskPercentPerLot: 0 },
+    })
     const s = seatedRealtime()
     const chance = s.config.weatherCatchPercent
     expect(chance).toBeLessThan(100)
 
-    const hit = sweep((t) => cardFor('stormInRegion', whereabouts(t, 'a')))
+    const hit = sweep((t) => cardFor('stormInRegion', whereabouts(t, 'a')), shipRolled)
     expect(hit.atSea).toBeLessThan(hit.seeds)
     // Wide bounds on purpose: this is here to catch a rule that has silently
     // become a certainty or a dead letter, not to pin the dice down.
     expect(hit.atSea / hit.seeds).toBeGreaterThan(chance / 100 - 0.25)
     expect(hit.atSea / hit.seeds).toBeLessThan(chance / 100 + 0.25)
+  })
+
+  /** The flagship of house `index` with `lots` copies of its first lot aboard. */
+  const stowed = (s: GameState, lots: number, index = 0): GameState => {
+    const ship = flagship(s.players[index]!)
+    const one = ship.cargo[0]!
+    const cargo = Array.from({ length: lots }, (_, i) => ({ ...one, uid: `${one.uid}:${i}` }))
+    return {
+      ...s,
+      players: s.players.map((p, i) =>
+        i === index
+          ? { ...p, fleet: p.fleet.map((v) => (v.id === ship.id ? { ...v, cargo } : v)) }
+          : p,
+      ),
+    }
+  }
+
+  it('makes a full hold ride a gale worse than a light one', () => {
+    // Edition 5. A gale used to take one lot whatever was aboard, so twelve
+    // lots lost a twelfth and two lots lost half: filling the hold all day and
+    // sailing it through the night was the safest way to trade. Now each lot
+    // is rolled for, at odds that grow with the load.
+    const share = (lots: number) => {
+      let lost = 0
+      const seeds = 60
+      for (let i = 0; i < seeds; i++) {
+        const s = stowed(underWay(laden(seatedRealtime(`last${i}`), 'a'), 'a'), lots)
+        const hit = turn(s, cardFor('stormInRegion', whereabouts(s, 'a')))
+        lost += hit.events.filter((e) => e.type === 'cargoLost').length
+      }
+      return lost / (seeds * lots)
+    }
+
+    expect(seatedRealtime().config.loadRiskPercentPerLot).toBeGreaterThan(0)
+    const light = share(2)
+    const heavy = share(12)
+    expect(heavy).toBeGreaterThan(light * 3)
+    expect(heavy).toBeLessThanOrEqual(LOAD_RISK_CAP_PERCENT / 100 + 0.1)
+  })
+
+  it('starts a fire in a full hold before a light one', () => {
+    // The same rule for the misfortunes that find one ship: Feuer im
+    // Laderaum used to pick among the laden ships at sea as if they were
+    // alike, so a light hold was as likely to burn as a crammed one.
+    const fire = deck.find((c) => c.effects.some((e) => e.kind === 'cargoLostByDrawer'))!
+    const victims = { a: 0, b: 0 }
+    for (let i = 0; i < 60; i++) {
+      let s = underWay(underWay(laden(laden(seatedRealtime(`brand${i}`), 'a'), 'b'), 'a'), 'b')
+      s = stowed(stowed(s, 12, 0), 2, 1)
+      for (const e of turn(s, fire).events) {
+        if (e.type === 'cargoLost') victims[e.playerId as 'a' | 'b'] += 1
+      }
+    }
+    expect(victims.a).toBeGreaterThan(victims.b * 5)
   })
 
   it('leaves a fire in a hold alongside to the harbour', () => {

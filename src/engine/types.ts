@@ -476,6 +476,8 @@ export interface RuleConfig {
    * 100 is the old certainty: every hull in the ocean, every time.
    */
   readonly weatherCatchPercent: number
+  /** Per lot aboard, the chance each lot is caught by heavy weather. See `Regeln`. */
+  readonly loadRiskPercentPerLot: number
 }
 
 // ---------------------------------------------------------------------------

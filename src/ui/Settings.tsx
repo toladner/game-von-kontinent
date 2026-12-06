@@ -203,6 +203,9 @@ export function SettingsSheet({
                     {state.config.regeln < 4 &&
                       state.config.auftraege &&
                       `${t('settings.rules.hint.open')} `}
+                    {state.config.regeln < 5 &&
+                      state.config.konjunkturMode === 'erweitert' &&
+                      `${t('settings.rules.hint.load')} `}
                     {t('settings.rules.hint.from')}
                   </p>
                 </>

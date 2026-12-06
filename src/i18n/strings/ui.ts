@@ -107,6 +107,10 @@ export const UI = {
     de: 'Ab und zu wird dann ein Auftrag für alle ausgeschrieben — wer zuerst im Hafen festmacht, bekommt ihn.',
     en: 'Now and then an order is then posted for every house — the first to tie up in that port gets it.',
   },
+  'settings.rules.hint.load': {
+    de: 'Ein voller Laderaum leidet im Sturm dann mehr als ein leichter: je mehr Posten an Bord, desto größer die Gefahr für jeden.',
+    en: 'A full hold then fares worse in a gale than a light one: the more lots aboard, the greater the risk to each.',
+  },
   'settings.rules.hint.from': {
     de: 'Gilt ab dem Augenblick, in dem Sie es übernehmen — der bisherige Verlauf bleibt unangetastet.',
     en: 'It holds from the moment you adopt it — the season so far is untouched.',
