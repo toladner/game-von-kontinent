@@ -1,7 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Von Kontinent zu Kontinent">
-  <rect width="32" height="32" fill="#efe4c8"/>
-  <rect x="1.5" y="1.5" width="29" height="29" fill="none" stroke="#2a2118" stroke-width="0.7" opacity="0.3"/>
-  <path d="M4 21h24l-3 5H7z" fill="#2a2118"/>
-  <path d="M9 20V9h9l5 5v6z" fill="none" stroke="#2a2118" stroke-width="1.6"/>
-  <path d="M16 9V5" stroke="#2a2118" stroke-width="1.6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Von Kontinent zu Kontinent">
+  <defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6dfe7"/><stop offset="1" stop-color="#7fbccb"/></linearGradient></defs>
+  <rect width="512" height="512" fill="url(#sea)"/>
+  <g stroke="#6ba9b6" stroke-width="3" opacity="0.35"><path d="M0 128H512M0 256H512M0 384H512M128 0V512M256 0V512M384 0V512"/></g>
+  <path d="M84 238 C 130 70, 370 30, 432 100" fill="none" stroke="#b4368a" stroke-width="14" stroke-linecap="round" stroke-dasharray="0.1 30"/>
+  <circle cx="432" cy="100" r="22" fill="#c8372d" stroke="#2a2118" stroke-width="7"/>
+  <circle cx="84" cy="238" r="22" fill="#c8372d" stroke="#2a2118" stroke-width="7"/>
+  <path d="M96 418q40 -12 80 0q40 12 80 0q40 -12 80 0q40 12 80 0" fill="none" stroke="#fbf8ef" stroke-width="8" stroke-linecap="round" opacity="0.8"/>
+  
+  <g stroke="#2a2118" stroke-linejoin="round">
+    <!-- funnels -->
+    <rect x="196" y="168" width="34" height="92" fill="#c0392b" stroke-width="9"/>
+    <rect x="252" y="186" width="34" height="74" fill="#c0392b" stroke-width="9"/>
+    <rect x="196" y="168" width="34" height="18" fill="#2a2118" stroke-width="9"/>
+    <rect x="252" y="186" width="34" height="18" fill="#2a2118" stroke-width="9"/>
+    <!-- superstructure -->
+    <path d="M150 336V252h150l40 40v44z" fill="#fbf8ef" stroke-width="10"/>
+    <path d="M176 284h18M214 284h18M252 284h18" stroke-width="9" stroke-linecap="round"/>
+    <!-- deck heap -->
+    <g stroke-width="8">
+      <rect x="300" y="290" width="44" height="44" rx="4" fill="#c8a877"/>
+      <rect x="344" y="296" width="40" height="38" rx="4" fill="#c8a877"/>
+      <rect x="318" y="250" width="44" height="42" rx="4" fill="#c8a877" transform="rotate(-6 340 271)"/>
+      <rect x="305" y="295" width="9" height="34" fill="#6f8f43" stroke="none"/>
+      <rect x="349" y="301" width="9" height="28" fill="#476a8c" stroke="none"/>
+      <rect x="323" y="256" width="9" height="31" fill="#a2564a" stroke="none" transform="rotate(-6 340 271)"/>
+    </g>
+    <!-- mast and house flag -->
+    <path d="M400 336V170" stroke-width="9" stroke-linecap="round"/>
+    <path d="M400 172h74l-21 19l21 19h-74z" fill="#c0392b" stroke-width="8"/>
+    <!-- hull -->
+    <path d="M84 334h352l-50 70H134z" fill="#1d4e89" stroke-width="12"/>
+    <path d="M110 356h300" stroke="#fbf8ef" stroke-width="8" stroke-linecap="round" opacity="0.9"/>
+  </g>
 </svg>
