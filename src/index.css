@@ -38,8 +38,9 @@
   --color-route: #b4368a;
   --color-coast: #6e6146;
 
-  --font-display: 'Bodoni MT', 'Didot', 'Hoefler Text', Garamond, Georgia, serif;
-  --font-body: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  /* The grotesk of the printed board and cards; see src/app/typeface.ts. */
+  --font-display: 'Hanken Grotesk Variable', 'Helvetica Neue', Arial, sans-serif;
+  --font-body: 'Hanken Grotesk Variable', 'Helvetica Neue', Arial, sans-serif;
   --font-teletype: 'Courier New', 'Nimbus Mono PS', monospace;
 }
 
@@ -49,6 +50,13 @@
 :root {
   --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
   color-scheme: light;
+}
+
+/* The antiqua the app was first drawn in, for whoever prefers it. Above the
+   theme layer, so it overrides the grotesk declared there. */
+:root[data-schrift='antiqua'] {
+  --font-display: 'Bodoni MT', 'Didot', 'Hoefler Text', Garamond, Georgia, serif;
+  --font-body: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
 }
 
 * {

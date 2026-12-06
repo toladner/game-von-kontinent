@@ -8,6 +8,7 @@ import { useGame, type NetState } from '@app/store'
 import { REGELSTAND } from '@engine/regeln'
 import type { GameState } from '@engine/state'
 import { useLocaleStore, useT } from '@app/locale'
+import { TYPEFACES, useTypefaceStore, type Typeface } from '@app/typeface'
 import { LOCALES, LOCALE_NAMES } from '@i18n/locale'
 
 /**
@@ -59,6 +60,10 @@ export function SettingsSheet({
       <Group title={t('ui.language')}>
         <LanguagePicker />
         <p className="text-ink-faint mt-1.5 text-[12px] leading-snug">{t('ui.language.note')}</p>
+      </Group>
+
+      <Group title={t('ui.typeface')}>
+        <TypefacePicker />
       </Group>
 
       <Group title={t('settings.notices')}>
@@ -265,6 +270,34 @@ export function LanguagePicker() {
           lang={option}
         >
           {LOCALE_NAMES[option]}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** The two faces, each button set in the face it chooses. */
+function TypefacePicker() {
+  const { t } = useT()
+  const typeface = useTypefaceStore((s) => s.typeface)
+  const setTypeface = useTypefaceStore((s) => s.setTypeface)
+  const sample: Record<Typeface, string> = {
+    grotesk: "'Hanken Grotesk Variable', sans-serif",
+    antiqua: 'Georgia, serif',
+  }
+
+  return (
+    <div className="flex gap-2" role="group" aria-label={t('ui.typeface')}>
+      {TYPEFACES.map((option) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={option === typeface}
+          onClick={() => setTypeface(option)}
+          className={`btn flex-1 text-sm ${option === typeface ? 'btn-primary' : ''}`}
+          style={{ fontFamily: sample[option] }}
+        >
+          {t(`ui.typeface.${option}`)}
         </button>
       ))}
     </div>

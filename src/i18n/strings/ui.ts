@@ -67,6 +67,9 @@ export const UI = {
 
   // --- Language ----------------------------------------------------------
   'ui.language': { de: 'Sprache', en: 'Language' },
+  'ui.typeface': { de: 'Schrift', en: 'Typeface' },
+  'ui.typeface.grotesk': { de: 'Grotesk', en: 'Sans-serif' },
+  'ui.typeface.antiqua': { de: 'Antiqua', en: 'Serif' },
   'ui.language.note': {
     de: 'Gilt sofort und für alles — Karten, Berichte und Meldungen. Der Spielstand bleibt derselbe.',
     en: 'Takes effect at once and everywhere — cards, reports and notifications. The saved game is unaffected.',

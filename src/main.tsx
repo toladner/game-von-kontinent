@@ -4,6 +4,9 @@ import App from '@app/App'
 import { useGame } from '@app/store'
 import { hasSeatAt } from '@app/net'
 import { keepUpToDate } from '@app/updates'
+import { applyTypeface, useTypefaceStore } from '@app/typeface'
+import '@fontsource-variable/hanken-grotesk/wght.css'
+import '@fontsource-variable/hanken-grotesk/wght-italic.css'
 import './index.css'
 
 const root = document.getElementById('root')
@@ -12,6 +15,7 @@ if (!root) throw new Error('Kein Wurzelelement gefunden.')
 // Registered here rather than by the PWA plugin's injected snippet, which
 // registers once and never asks again — see the module for why that matters.
 keepUpToDate()
+applyTypeface(useTypefaceStore.getState().typeface)
 
 /*
  * Back to the table before the first frame is drawn.
