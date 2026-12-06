@@ -12,7 +12,7 @@ import type { GoodCategory, Vehicle } from '@engine/types'
  * slots only appear once a vehicle has a limit — the original steamer has none.
  */
 
-const CATEGORY_INK: Record<GoodCategory, string> = {
+export const CATEGORY_INK: Record<GoodCategory, string> = {
   agrar: '#6f8f43',
   genuss: '#8a5a2a',
   tier: '#a2564a',

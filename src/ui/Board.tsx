@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '@app/locale'
 import { AnchorGlyph } from './Glyphs'
-import type { GameState, PlayerState } from '@engine/state'
+import type { GameState, PlayerState, VehicleInstance } from '@engine/state'
 import type { EngineContext } from '@engine/context'
 import type { Port } from '@engine/types'
 import { isPort } from '@engine/mapbuild'
@@ -9,6 +9,9 @@ import { project } from '@engine/geo'
 import { flagship, voyageProgress } from '@engine/state'
 import land from '@content/geo/land.json'
 import { PLAYER_COLORS } from '@app/store'
+import { CATEGORY_INK } from './Cargo'
+import { deckLoad, MAX_DECK_LOAD } from './deckLoad'
+import { lotForAuftrag } from '@engine/auftraege'
 
 const BOARD_W = 1200
 
@@ -866,13 +869,14 @@ export function Board({
             s ? (
               <Ship
                 key={s.vehicle.id}
+                vehicleId={s.vehicle.id}
                 player={s.player}
                 x={s.pos.x}
                 y={s.pos.y}
                 heading={s.from ? Math.atan2(s.pos.y - s.from.y, s.pos.x - s.from.x) : 0}
                 active={s.vehicle.id === flagship(s.player).id && s.vehicle.nodeId === focusNode}
                 nudge={s.nudge}
-                laden={s.vehicle.cargo.length}
+                load={deckTokens(ctx, s.player, s.vehicle)}
                 sailing={s.sailing}
                 believed={s.vehicle.unseen === true}
               />
@@ -991,24 +995,48 @@ const SeaAndLand = memo(function SeaAndLand({
   )
 })
 
+/**
+ * The lots aboard as the deck heap wants them: each its trade, `!` if the
+ * weather got to it, `^` if it is the lot a freight order is waiting for.
+ * That lot goes last, so it lands on top of the heap with its flag clear.
+ */
+function deckTokens(ctx: EngineContext, player: PlayerState, vehicle: VehicleInstance): string {
+  const order = player.auftrag?.status === 'angenommen' ? player.auftrag : null
+  const flagged =
+    order && vehicle.id === flagship(player).id ? lotForAuftrag(vehicle.cargo, order) : undefined
+  const lots = vehicle.cargo.slice(0, MAX_DECK_LOAD + 1)
+  const ordered = flagged ? [...lots.filter((c) => c !== flagged), flagged] : lots
+  return ordered
+    .slice(-MAX_DECK_LOAD)
+    .map(
+      (c) =>
+        `${ctx.goodsById.get(c.goodId)?.category ?? ''}${c.damaged ? '!' : ''}${c === flagged ? '^' : ''}`,
+    )
+    .join(',')
+}
+
 const Ship = memo(function Ship({
+  vehicleId,
   player,
   x,
   y,
   heading,
   active,
   nudge,
-  laden,
+  load,
   sailing,
   believed = false,
 }: {
+  /** Seeds the heap on deck, so each ship stacks its own way. */
+  vehicleId: string
   player: PlayerState
   x: number
   y: number
   heading: number
   active: boolean
   nudge: number
-  laden: number
+  /** What `deckTokens` makes of the hold: a string, so the memo holds. */
+  load: string
   sailing: boolean
   /** Sicht "realistisch": drawn where she was last reported, not where she is. */
   believed?: boolean
@@ -1016,6 +1044,8 @@ const Ship = memo(function Ship({
   const color = PLAYER_COLORS[player.colorIndex % PLAYER_COLORS.length]?.ink ?? '#1b1b1b'
   const deg = (heading * 180) / Math.PI
   const flip = Math.abs(deg) > 90 ? -1 : 1
+  const lots = load ? load.split(',') : []
+  const crates = useMemo(() => deckLoad(lots.length, vehicleId), [lots.length, vehicleId])
   return (
     <g
       transform={`translate(${x} ${y - 4 + nudge}) scale(${flip} 1)`}
@@ -1049,18 +1079,78 @@ const Ship = memo(function Ship({
         <path d="M8 21V8h14l7 7v6z" fill={color} opacity={0.85} />
         <rect x="12" y="0" width="2.5" height="9" fill={color} />
         <rect x="19" y="2" width="2.5" height="7" fill={color} />
-        {Array.from({ length: Math.min(laden, 4) }, (_, i) => (
-          <rect
-            key={i}
-            x={2.5 + i * 6}
-            y={16}
-            width="5"
-            height="5"
-            fill="#c8a877"
-            stroke="#4a3520"
-            strokeWidth="1"
-          />
-        ))}
+        {crates.map((c, i) => {
+          const lot = lots[i] ?? ''
+          const damaged = lot.includes('!')
+          const ordered = lot.includes('^')
+          const ink = CATEGORY_INK[lot.replace(/[!^]/g, '') as keyof typeof CATEGORY_INK]
+          // A soaked crate has slumped further than its neighbours.
+          const tilt = damaged ? c.tilt + (i % 2 ? 9 : -9) : c.tilt
+          return (
+            <g key={i} transform={`rotate(${tilt} ${c.x + c.w / 2} ${c.y + c.h / 2})`}>
+              {ordered && (
+                <>
+                  {/* The shipper's lot flies the house flag, as its port does. */}
+                  <line
+                    x1={c.x + c.w - 1}
+                    y1={c.y}
+                    x2={c.x + c.w - 1}
+                    y2={c.y - 7}
+                    stroke="#2a2118"
+                    strokeWidth={0.7}
+                  />
+                  <path
+                    d={`M${c.x + c.w - 1} ${c.y - 7}h6l-1.7 1.6l1.7 1.6h-6z`}
+                    fill={color}
+                    stroke="#2a2118"
+                    strokeWidth={0.4}
+                    strokeLinejoin="round"
+                  />
+                </>
+              )}
+              <rect
+                x={c.x}
+                y={c.y}
+                width={c.w}
+                height={c.h}
+                rx={0.4}
+                fill={damaged ? '#8f7a58' : '#c8a877'}
+                stroke="#4a3520"
+                strokeWidth={0.8}
+              />
+              {/* The trade's colour, as the hold's crates carry it. */}
+              {ink && (
+                <rect
+                  x={c.x + 0.4}
+                  y={c.y + 0.4}
+                  width={1.3}
+                  height={c.h - 0.8}
+                  fill={ink}
+                  opacity={damaged ? 0.5 : 1}
+                />
+              )}
+              {damaged && (
+                <>
+                  {/* Water line and a split board: worth half, and it shows. */}
+                  <rect
+                    x={c.x + 0.4}
+                    y={c.y + c.h * 0.55}
+                    width={c.w - 0.8}
+                    height={c.h * 0.45 - 0.4}
+                    fill="#4e6f78"
+                    opacity={0.35}
+                  />
+                  <path
+                    d={`M${c.x + c.w * 0.45} ${c.y}l${c.w * 0.12} ${c.h * 0.4}l${-c.w * 0.1} ${c.h * 0.25}`}
+                    fill="none"
+                    stroke="#2a2118"
+                    strokeWidth={0.5}
+                  />
+                </>
+              )}
+            </g>
+          )
+        })}
         <path d="M2 22h30l-5 8H7z" fill="none" stroke="#2a2118" strokeWidth="1.4" />
       </g>
     </g>
