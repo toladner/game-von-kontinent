@@ -72,7 +72,9 @@ export const GAME = {
     de: 'Legt ab {when} · Ankunft {eta}',
     en: 'Casts off {when} · arriving {eta}',
   },
-  'game.arrivesAt': { de: 'Ankunft {eta} · {clock} Uhr', en: 'Arriving {eta} · at {clock}' },
+  // The hour she comes in, written as a rival's is in the Kontor: a voyage
+  // of days needs its weekday, and a countdown only says how long to wait.
+  'game.arrivesAt': { de: 'Ankunft {eta} Uhr', en: 'Arriving {eta}' },
   'game.harbour': { de: 'Hafen', en: 'Harbour' },
   'game.tapAHarbour': {
     de: 'Einen Hafen auf dem Plan antippen, um Kurs zu setzen.',

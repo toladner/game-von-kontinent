@@ -1110,9 +1110,9 @@ function RealtimeBar({
             {loading
               ? t('game.castsOff', {
                   when: untilText(voyage.departsAt, now),
-                  eta: untilText(eta, now),
+                  eta: whenText(eta, locale),
                 })
-              : t('game.arrivesAt', { eta: untilText(eta, now), clock: clockText(eta) })}
+              : t('game.arrivesAt', { eta: whenText(eta, locale) })}
           </p>
         </div>
       </button>,
