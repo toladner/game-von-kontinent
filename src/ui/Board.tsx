@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useT } from '@app/locale'
 import { AnchorGlyph } from './Glyphs'
 import type { GameState, PlayerState, VehicleInstance } from '@engine/state'
@@ -137,6 +137,7 @@ export function Board({
   const { t } = useT()
   const map = ctx.pack.map
   const { bounds } = map
+  const worldId = `welt${useId().replace(/:/g, '')}`
 
   const H = useMemo(
     () => (BOARD_W * (bounds.maxLat - bounds.minLat)) / (bounds.maxLon - bounds.minLon),
@@ -159,6 +160,23 @@ export function Board({
     [positions],
   )
 
+  /*
+   * A plan that goes round the world is drawn three times side by side, and
+   * the camera is free to run on sideways for ever: past the Pacific on the
+   * right lies America again. Anything that joins two points — a lane, a
+   * course, a ship between two marks — joins them the short way, which on
+   * a Pacific crossing means running off one edge, and the copy beside it
+   * carries the line on in from the other.
+   */
+  const wrap = map.wrap === true
+  /** `x` moved by whole worlds to lie nearest `from`. */
+  const near = useCallback(
+    (from: number, x: number) => (wrap ? x - BOARD_W * Math.round((x - from) / BOARD_W) : x),
+    [wrap],
+  )
+  /** The sideways gap between two points, the short way round. */
+  const gapX = useCallback((a: number, b: number) => near(a, b) - a, [near])
+
   // --- static geometry, computed once -------------------------------------
 
   const landPaths = useMemo(() => {
@@ -167,10 +185,15 @@ export function Board({
       let d = ''
       for (const poly of feature.polygons) {
         for (const ring of poly) {
+          let last: number | null = null
           ring.forEach((pair, i) => {
-            const lon = pair[0]
+            const raw = pair[0]
             const lat = pair[1]
-            if (lon === undefined || lat === undefined) return
+            if (raw === undefined || lat === undefined) return
+            // Round the world, a coast that crosses the date line runs on
+            // past the edge rather than jumping back across the whole plan.
+            const lon = wrap && last !== null ? last + ((((raw - last) % 360) + 540) % 360) - 180 : raw
+            last = lon
             const p = xy(lat, lon)
             d += `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`
           })
@@ -179,7 +202,7 @@ export function Board({
       }
       return { continent: feature.continent, d }
     })
-  }, [xy])
+  }, [xy, wrap])
 
   const lanePath = useMemo(() => {
     let d = ''
@@ -187,10 +210,10 @@ export function Board({
       const a = positions.get(lane.a)
       const b = positions.get(lane.b)
       if (!a || !b) continue
-      d += `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`
+      d += `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${near(a.x, b.x).toFixed(1)} ${b.y.toFixed(1)}`
     }
     return d
-  }, [map.lanes, positions])
+  }, [map.lanes, positions, near])
 
   const seaDots = useMemo(
     () =>
@@ -271,15 +294,18 @@ export function Board({
        */
       const padY = vh * EDGE_ROOM
 
-      const cx =
-        vw >= BOARD_W ? BOARD_W / 2 : Math.min(BOARD_W - vw / 2, Math.max(vw / 2, next.cx))
+      const cx = wrap
+        ? ((next.cx % BOARD_W) + BOARD_W) % BOARD_W
+        : vw >= BOARD_W
+          ? BOARD_W / 2
+          : Math.min(BOARD_W - vw / 2, Math.max(vw / 2, next.cx))
       const cy =
         vh >= H
           ? Math.min(H / 2 + padY, Math.max(H / 2 - padY, next.cy))
           : Math.min(H - vh / 2 + padY, Math.max(vh / 2 - padY, next.cy))
       return { k, cx, cy }
     },
-    [coverScale, size.w, size.h, H],
+    [coverScale, size.w, size.h, H, wrap],
   )
 
   const scale = coverScale * cam.k
@@ -346,6 +372,9 @@ export function Board({
       const from = { ...camRef.current }
       const k = zoom ?? Math.max(camRef.current.k, 2.6)
       const to = clampCam({ k, cx: p.x, cy: p.y + (lift * (size.h || H)) / (coverScale * k) })
+      // Folded into the middle copy by the clamp; unfolded again to the copy
+      // nearest where the camera is, so the glide never crosses the world.
+      to.cx = near(from.cx, to.cx)
       const started = performance.now()
       const step = (t: number) => {
         const e = Math.min(1, (t - started) / 480)
@@ -359,7 +388,7 @@ export function Board({
       }
       animation.current = requestAnimationFrame(step)
     },
-    [at, clampCam, coverScale, size.h, H],
+    [at, clampCam, coverScale, size.h, H, near],
   )
 
   useEffect(() => stopAnimation, [])
@@ -465,7 +494,7 @@ export function Board({
     const reach = 26 / s // about a fingertip, whatever the zoom
 
     const candidates: { id: string; x: number; y: number; ship?: boolean }[] = []
-    const d0 = (c: { x: number; y: number }) => Math.hypot(c.x - point.x, c.y - point.y)
+    const d0 = (c: { x: number; y: number }) => Math.hypot(gapX(point.x, c.x), c.y - point.y)
     if (legalTargets.length > 0) {
       for (const id of legalTargets) {
         const p = positions.get(id)
@@ -488,7 +517,7 @@ export function Board({
     for (const c of candidates) {
       // A ship is drawn over whatever harbour she is passing, so a tap on
       // her hull is for her: anywhere on the drawing she wins outright.
-      const d = Math.hypot(c.x - point.x, c.y - point.y) - (c.ship && d0(c) < Math.max(14 / s, 9) ? 1000 : 0)
+      const d = d0(c) - (c.ship && d0(c) < Math.max(14 / s, 9) ? 1000 : 0)
       if (!best || d < best.d) best = { id: c.id, d, ship: c.ship === true }
     }
     if (!best || best.d > reach) return
@@ -539,9 +568,11 @@ export function Board({
       let pos = here
       if (voyage && next) {
         const t = voyageProgress(voyage, now || voyage.legStartedAt)
-        pos = { x: here.x + (next.x - here.x) * t, y: here.y + (next.y - here.y) * t }
+        const ahead = near(here.x, next.x)
+        pos = { x: here.x + (ahead - here.x) * t, y: here.y + (next.y - here.y) * t }
       }
-      const from = voyage && next ? here : at(vehicle.cameFrom)
+      const behind = voyage && next ? here : at(vehicle.cameFrom)
+      const from = behind ? { x: near(pos.x, behind.x), y: behind.y } : null
       return {
         player: p,
         vehicle,
@@ -586,8 +617,9 @@ export function Board({
       let d = ''
       let last: Point | null = null
       for (const id of ids) {
-        const p = positions.get(id)
-        if (!p) continue
+        const at = positions.get(id)
+        if (!at) continue
+        const p = last ? { x: near(last.x, at.x), y: at.y } : at
         d += `${last ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`
         last = p
       }
@@ -629,7 +661,7 @@ export function Board({
     }
     // The player's own course last, so it lies over the others.
     return out.sort((a, b) => Number(a.own) - Number(b.own))
-  }, [state.players, positions, coursePlayerId])
+  }, [state.players, positions, coursePlayerId, near])
 
   return (
     <div ref={hostRef} className="board-shell relative h-full w-full overflow-hidden">
@@ -658,7 +690,15 @@ export function Board({
           </linearGradient>
         </defs>
 
-        <g>
+        {/* The world beside the world, either side: the same drawing again,
+            so the plan runs on however far it is dragged. */}
+        {wrap && (
+          <>
+            <use href={`#${worldId}`} x={-BOARD_W} />
+            <use href={`#${worldId}`} x={BOARD_W} />
+          </>
+        )}
+        <g id={worldId}>
           <SeaAndLand H={H} landPaths={landPaths} lanePath={lanePath} xy={xy} />
 
           {scale >= PIP_ZOOM && (

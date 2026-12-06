@@ -23,8 +23,19 @@ export function distanceKm(a: LatLon, b: LatLon): number {
  * Walk a polyline and return `count` interior points spaced evenly by
  * distance. Used to lay the movement pips along a sea lane.
  */
-export function sampleAlongPolyline(points: readonly LatLon[], count: number): LatLon[] {
+export function sampleAlongPolyline(raw: readonly LatLon[], count: number): LatLon[] {
   if (count <= 0) return []
+  // A lane across the Pacific runs from 140° E to 120° W, and interpolating
+  // those numbers as they stand would send it the other way round the world.
+  // Each point is taken on the near side of the one before; a lane that never
+  // crosses the date line keeps its numbers exactly as they were.
+  const points: LatLon[] = []
+  for (const p of raw) {
+    const prev = points[points.length - 1]
+    if (prev && Math.abs(p.lon - prev.lon) > 180) {
+      points.push({ lat: p.lat, lon: p.lon + (p.lon < prev.lon ? 360 : -360) })
+    } else points.push(p)
+  }
   const segLengths: number[] = []
   let total = 0
   for (let i = 0; i < points.length - 1; i++) {
@@ -46,9 +57,10 @@ export function sampleAlongPolyline(points: readonly LatLon[], count: number): L
     const t = len === 0 ? 0 : target / len
     const from = points[seg]!
     const to = points[seg + 1]!
+    const lon = from.lon + (to.lon - from.lon) * t
     out.push({
       lat: from.lat + (to.lat - from.lat) * t,
-      lon: from.lon + (to.lon - from.lon) * t,
+      lon: lon > 180 ? lon - 360 : lon < -180 ? lon + 360 : lon,
     })
   }
   return out

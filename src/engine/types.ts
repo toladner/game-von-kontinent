@@ -163,6 +163,11 @@ export interface GameMap {
   readonly startPorts: readonly PortId[]
   /** Longitude the equirectangular projection is centred on. */
   readonly projectionCenterLon: number
+  /**
+   * A plan that goes all the way round: it spans the full 360° of longitude,
+   * its east edge runs on into its west, and lanes may cross the date line.
+   */
+  readonly wrap?: boolean
   readonly bounds: { minLat: number; maxLat: number; minLon: number; maxLon: number }
 }
 

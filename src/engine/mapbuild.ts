@@ -19,6 +19,8 @@ export interface BuildMapInput {
   readonly kmPerPip?: number
   readonly projectionCenterLon?: number
   readonly padding?: number
+  /** The whole globe, edge to edge, with the Pacific crossed. See GameMap. */
+  readonly wrap?: boolean
 }
 
 /**
@@ -98,11 +100,14 @@ export function buildMap(input: BuildMapInput): GameMap {
     countries: input.countries,
     startPorts: input.startPorts,
     projectionCenterLon: input.projectionCenterLon ?? 0,
+    ...(input.wrap ? { wrap: true } : {}),
     bounds: {
       minLat: Math.min(...lats) - pad,
       maxLat: Math.max(...lats) + pad,
-      minLon: Math.min(...lons) - pad,
-      maxLon: Math.max(...lons) + pad,
+      // Round the world means exactly round it: the east edge has to meet
+      // the west, so the span is the whole circle and nothing is padded.
+      minLon: input.wrap ? -180 : Math.min(...lons) - pad,
+      maxLon: input.wrap ? 180 : Math.max(...lons) + pad,
     },
   }
 }

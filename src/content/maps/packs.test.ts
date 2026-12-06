@@ -7,10 +7,10 @@ import { flagship } from '../../engine/state'
 import { isPort } from '../../engine/mapbuild'
 import type { ContentPack } from '../../engine/types'
 import { CLASSIC_PACK } from './classic'
-import { WELT_PACK } from './welt'
+import { RUND_PACK, WELT_PACK } from './welt'
 import { REGION_PACKS, REGIONS } from './regions'
 
-const PACKS: readonly ContentPack[] = [CLASSIC_PACK, WELT_PACK, ...REGION_PACKS]
+const PACKS: readonly ContentPack[] = [CLASSIC_PACK, WELT_PACK, RUND_PACK, ...REGION_PACKS]
 
 /**
  * Every plan has to be playable, not merely well typed. A regional map is cut
@@ -148,5 +148,38 @@ describe('the regional plans', () => {
     expect(ctx.portsById.has('singapur')).toBe(true)
     expect(ctx.portsById.has('sydney')).toBe(true)
     expect(ctx.portsById.has('hamburg')).toBe(false)
+  })
+})
+
+describe('the plan that goes round the world', () => {
+  const rund = createContext(RUND_PACK)
+  const welt = createContext(WELT_PACK)
+
+  it('crosses the Pacific, where the world plan sails the long way west', () => {
+    const across = routeTo(rund, 'yokohama', null, 'sanfrancisco')
+    const west = routeTo(welt, 'yokohama', null, 'sanfrancisco')
+    expect(across.length).toBeGreaterThan(0)
+    expect(across.length * 3).toBeLessThan(west.length)
+    // Straight over: the first harbour she meets is already in America.
+    const first = across.find((id) => isPort(rund.graph.nodesById.get(id)))!
+    expect(rund.portsById.get(first)!.lon).toBeLessThan(-100)
+  })
+
+  it('spans the whole circle and keeps every mark on the chart', () => {
+    expect(RUND_PACK.map.wrap).toBe(true)
+    expect(RUND_PACK.map.bounds.minLon).toBe(-180)
+    expect(RUND_PACK.map.bounds.maxLon).toBe(180)
+    for (const node of RUND_PACK.map.nodes) {
+      expect(Math.abs(node.lon), node.id).toBeLessThanOrEqual(180)
+    }
+    // A Pacific mark lies out in the Pacific, not back across Africa.
+    const mid = RUND_PACK.map.nodes.filter((n) => n.id.startsWith('sea:yokohama~sanfrancisco'))
+    expect(mid.length).toBeGreaterThan(5)
+    expect(mid.every((n) => n.lon > 135 || n.lon < -120)).toBe(true)
+  })
+
+  it('leaves the world plan exactly as it was', () => {
+    expect(WELT_PACK.map.wrap).toBeUndefined()
+    expect(WELT_PACK.map.nodes.length).toBe(344)
   })
 })

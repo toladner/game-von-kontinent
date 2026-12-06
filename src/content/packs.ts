@@ -2,7 +2,7 @@ import type { ContentPack } from '../engine/types'
 import type { Localized } from '../i18n/locale'
 import { createContext, type EngineContext } from '../engine/context'
 import { CLASSIC_PACK } from './maps/classic'
-import { WELT_PACK } from './maps/welt'
+import { RUND_PACK, WELT_PACK } from './maps/welt'
 import { REGIONS, REGION_PACKS } from './maps/regions'
 
 /**
@@ -42,6 +42,15 @@ export const PACK_ENTRIES: readonly PackEntry[] = [
       en: 'The printed board with India, China, Japan, the Indies and Australia added. 90 goods cards, and two ways east: the Suez Canal or the Cape.',
     },
     pack: WELT_PACK,
+  },
+  {
+    id: 'rund',
+    label: { de: 'Rund um die Welt', en: 'Round the world' },
+    blurb: {
+      de: 'Die ganze Welt, aber ohne Rand: über den Pazifik geht es weiter, von Japan nach Kalifornien, von Sydney nach San Francisco. Der Plan läßt sich endlos seitwärts schieben.',
+      en: 'The whole world, with no edge: the Pacific runs on, Japan to California, Sydney to San Francisco. The plan scrolls sideways without end.',
+    },
+    pack: RUND_PACK,
   },
   ...REGIONS.map((spec, i) => ({
     id: spec.id,

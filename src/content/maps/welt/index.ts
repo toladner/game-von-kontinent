@@ -14,6 +14,7 @@ import { LEGS } from '../classic/legs'
 import { COUNTRIES_WELT } from './countries'
 import { PORTS_WELT, START_PORTS_WELT } from './ports'
 import { LEGS_WELT } from './legs'
+import { LEGS_PAZIFIK } from './pazifik'
 
 /**
  * The whole world: the printed board with the far side of Suez filled in.
@@ -47,6 +48,25 @@ export const WELT_CONFIG = {
   redFields: [5, 9, 13, 16, 21, 26, 29, 34, 39, 43, 48, 52, 56, 59],
 }
 
+/**
+ * The same world, gone round: the Pacific crossed, and the plan joined at its
+ * edges so that sailing off the right brings you in from the left.
+ *
+ * A plan of its own rather than a change to the world plan, because a lane
+ * added under a running season would reroute courses already set — and the
+ * log of that season has to fold the same way for ever.
+ */
+export const RUND_MAP = buildMap({
+  id: 'rund',
+  name: { de: 'Rund um die Welt', en: 'Round the world' },
+  ports: [...PORTS, ...PORTS_WELT],
+  countries: [...COUNTRIES, ...COUNTRIES_WELT],
+  legs: [...LEGS, ...LEGS_WELT, ...LEGS_PAZIFIK],
+  startPorts: [...START_PORTS, ...START_PORTS_WELT],
+  kmPerPip: 550,
+  wrap: true,
+})
+
 export const WELT_PACK: ContentPack = {
   id: 'welt',
   name: {
@@ -60,4 +80,14 @@ export const WELT_PACK: ContentPack = {
   konjunkturErweitert: KONJUNKTUR_ERWEITERT,
   konjunkturErweitertFrueher: KONJUNKTUR_ERWEITERT_FRUEHER,
   config: WELT_CONFIG,
+}
+
+export const RUND_PACK: ContentPack = {
+  ...WELT_PACK,
+  id: 'rund',
+  name: {
+    de: 'Von Kontinent zu Kontinent — rund um die Welt',
+    en: 'Von Kontinent zu Kontinent — round the world',
+  },
+  map: RUND_MAP,
 }
