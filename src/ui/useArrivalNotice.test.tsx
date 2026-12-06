@@ -29,15 +29,21 @@ function underWay(): GameState {
   return applyAction(ctx, s, { type: 'setCourse', to: target, by: 'a' }).state
 }
 
+const asked: number[] = []
+
 function Harness({ state, enabled }: { state: GameState; enabled: boolean }) {
-  useArrivalNotice(ctx, state, state.players[0]!, enabled)
+  useArrivalNotice(ctx, state, state.players[0]!, enabled, () => asked.push(Date.now()))
   return null
 }
+
+/** The table's word that the clock has come round: what the server sends. */
+const ticked = (state: GameState, at: number) => applyAction(ctx, state, { type: 'tick', at }).state
 
 const shown: string[] = []
 
 beforeEach(() => {
   shown.length = 0
+  asked.length = 0
   vi.useFakeTimers()
   vi.setSystemTime(T0)
   class FakeNotification {
@@ -66,12 +72,49 @@ describe('telling a player their ship has arrived', () => {
     expect(shown).toEqual([])
   })
 
-  it('speaks up when she makes port', async () => {
+  it('speaks up when the table reports her in port', async () => {
     const state = underWay()
-    render(<Harness state={state} enabled />)
+    const view = render(<Harness state={state} enabled />)
     // Well past any plausible voyage on this map at six minutes to the pip.
     await vi.advanceTimersByTimeAsync(6 * 60 * 60_000)
+    // Due, but not yet confirmed: nothing is said on the timer's word alone.
+    expect(shown).toEqual([])
+    view.rerender(<Harness state={ticked(state, Date.now())} enabled />)
+    await vi.advanceTimersByTimeAsync(0)
     expect(shown).toEqual(['Schiff eingelaufen'])
+  })
+
+  it('asks the table again when an arrival comes due and no word follows', async () => {
+    // A line gone quiet in the background: the board would show her sailing
+    // on past her harbour, and the notice would tell of an arrival nobody saw.
+    render(<Harness state={underWay()} enabled />)
+    await vi.advanceTimersByTimeAsync(6 * 60 * 60_000)
+    expect(shown).toEqual([])
+    expect(asked).toHaveLength(1)
+  })
+
+  it('moves the notice along with a ship the weather held up', async () => {
+    const state = underWay()
+    const ship = flagship(state.players[0]!)
+    const late: GameState = {
+      ...state,
+      players: [
+        {
+          ...state.players[0]!,
+          fleet: state.players[0]!.fleet.map((v) =>
+            v.id === ship.id && v.voyage
+              ? { ...v, voyage: { ...v.voyage, legArrivesAt: v.voyage.legArrivesAt + 10 * 60 * 60_000 } }
+              : v,
+          ),
+        },
+        ...state.players.slice(1),
+      ],
+    }
+    const view = render(<Harness state={state} enabled />)
+    view.rerender(<Harness state={late} enabled />)
+    await vi.advanceTimersByTimeAsync(6 * 60 * 60_000)
+    expect(asked).toEqual([])
+    expect(shown).toEqual([])
   })
 
   it('stays quiet while the player is watching it happen', async () => {
@@ -112,6 +155,9 @@ describe('telling a player their ship has arrived', () => {
     const view = render(<Harness state={state} enabled />)
     for (let i = 0; i < 5; i++) view.rerender(<Harness state={state} enabled />)
     await vi.advanceTimersByTimeAsync(6 * 60 * 60_000)
+    const inPort = ticked(state, Date.now())
+    for (let i = 0; i < 5; i++) view.rerender(<Harness state={inPort} enabled />)
+    await vi.advanceTimersByTimeAsync(0)
     expect(shown).toEqual(['Schiff eingelaufen'])
   })
 

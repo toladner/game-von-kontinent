@@ -239,6 +239,11 @@ interface Store {
    */
   reconfigure: (settings: TableSettings) => void
   setActing: (playerId: string) => void
+  /**
+   * Ask the table for everything again. For a line that may have gone quiet
+   * without saying so; a no-op at one device, where nothing can be missed.
+   */
+  refresh: () => void
   /** True when this device may act right now. */
   myTurn: () => boolean
   /** The player this device is currently acting for, if any. */
@@ -977,6 +982,10 @@ export const useGame = create<Store>((set, get) => ({
       },
     }, seat)
     session.connect()
+  },
+
+  refresh() {
+    session?.resync()
   },
 
   setActing(playerId) {
