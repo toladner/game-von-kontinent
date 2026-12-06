@@ -998,7 +998,7 @@ const SeaAndLand = memo(function SeaAndLand({
 /**
  * The lots aboard as the deck heap wants them: each its trade, `!` if the
  * weather got to it, `^` if it is the lot a freight order is waiting for.
- * That lot goes last, so it lands on top of the heap with its flag clear.
+ * That lot goes last, so it lands on top of the heap where its flag shows.
  */
 function deckTokens(ctx: EngineContext, player: PlayerState, vehicle: VehicleInstance): string {
   const order = player.auftrag?.status === 'angenommen' ? player.auftrag : null
@@ -1088,26 +1088,6 @@ const Ship = memo(function Ship({
           const tilt = damaged ? c.tilt + (i % 2 ? 9 : -9) : c.tilt
           return (
             <g key={i} transform={`rotate(${tilt} ${c.x + c.w / 2} ${c.y + c.h / 2})`}>
-              {ordered && (
-                <>
-                  {/* The shipper's lot flies the house flag, as its port does. */}
-                  <line
-                    x1={c.x + c.w - 1}
-                    y1={c.y}
-                    x2={c.x + c.w - 1}
-                    y2={c.y - 7}
-                    stroke="#2a2118"
-                    strokeWidth={0.7}
-                  />
-                  <path
-                    d={`M${c.x + c.w - 1} ${c.y - 7}h6l-1.7 1.6l1.7 1.6h-6z`}
-                    fill={color}
-                    stroke="#2a2118"
-                    strokeWidth={0.4}
-                    strokeLinejoin="round"
-                  />
-                </>
-              )}
               <rect
                 x={c.x}
                 y={c.y}
@@ -1127,6 +1107,17 @@ const Ship = memo(function Ship({
                   height={c.h - 0.8}
                   fill={ink}
                   opacity={damaged ? 0.5 : 1}
+                />
+              )}
+              {ordered && (
+                // The shipper's lot is stencilled with the house flag, the
+                // same pennant its destination flies on the plan.
+                <path
+                  d={`M${c.x + 2} ${c.y + c.h * 0.22}h${c.w - 2.5}l${-(c.w - 2.5) * 0.28} ${c.h * 0.28}l${(c.w - 2.5) * 0.28} ${c.h * 0.28}h${-(c.w - 2.5)}z`}
+                  fill={color}
+                  stroke="#2a2118"
+                  strokeWidth={0.3}
+                  strokeLinejoin="round"
                 />
               )}
               {damaged && (
