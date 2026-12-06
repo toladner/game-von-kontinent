@@ -54,7 +54,6 @@ export const LOBBY = {
   'lobby.yours': { de: 'Ihr Haus', en: 'Your house' },
   'lobby.color.change': { de: 'Farbe wechseln', en: 'Change colour' },
   'lobby.color.pick': { de: 'Eine freie Farbe wählen', en: 'Pick a free colour' },
-  'lobby.color.taken': { de: '{color}, schon vergeben', en: '{color}, already taken' },
   'lobby.chat': { de: 'Zuruf über den Kai', en: 'Calls across the quay' },
   'lobby.chat.empty': {
     de: 'Noch kein Wort gewechselt. Ein Gruß an die anderen Häuser?',

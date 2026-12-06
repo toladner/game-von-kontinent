@@ -112,7 +112,7 @@ export function Lobby() {
                 return (
                   <li
                     key={p.id}
-                    className="paper-card flex flex-wrap items-center gap-3 rounded-md p-2.5"
+                    className="paper-card relative flex flex-wrap items-center gap-3 rounded-md p-2.5"
                     style={{
                       // Wider rule and a wash of the house's own ink: the eye
                       // finds it down the left edge without reading a word.
@@ -142,23 +142,36 @@ export function Lobby() {
                           </span>
                         )}
                       </p>
-                      <p className="text-ink-soft truncate text-[11px]">{playerLabel(p)}</p>
+                      <p className="text-ink-soft truncate text-[11px]">
+                        {playerLabel(p)}
+                        {mayPick && (
+                          <>
+                            {' · '}
+                            <button
+                              type="button"
+                              className="hover:text-ink underline-offset-2 hover:underline"
+                              style={{ minHeight: 0, color: color.ink }}
+                              aria-expanded={open}
+                              title={t('lobby.color.change')}
+                              onClick={() => setPicking(open ? null : p.id)}
+                            >
+                              {color.name[locale]} {open ? '▴' : '▾'}
+                            </button>
+                          </>
+                        )}
+                      </p>
                     </div>
-                    {/* The seal itself is the button: the colour you were
-                        dealt, offered for changing where it already is. */}
-                    <button
-                      type="button"
-                      className="smallcaps flex shrink-0 items-center gap-1.5 rounded-full py-1 pr-2.5 pl-1 text-[10px] font-bold text-white disabled:cursor-default"
-                      style={{ background: color.ink }}
-                      disabled={!mayPick}
-                      aria-expanded={mayPick ? open : undefined}
-                      title={mayPick ? t('lobby.color.change') : undefined}
-                      onClick={() => setPicking(open ? null : p.id)}
-                    >
-                      <span className="h-3.5 w-3.5 rounded-full border-2 border-white/80" />
-                      {color.name[locale]}
-                      {mayPick && <span aria-hidden>{open ? '▴' : '▾'}</span>}
-                    </button>
+                    {/* The house's edge is its colour; touching it offers another. */}
+                    {mayPick && (
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        aria-hidden
+                        className="absolute inset-y-0 left-0 w-3 cursor-pointer"
+                        style={{ minHeight: 0, marginLeft: yours ? -7 : -4 }}
+                        onClick={() => setPicking(open ? null : p.id)}
+                      />
+                    )}
                     {net && (
                       <span
                         className={`h-2.5 w-2.5 shrink-0 rounded-full ${
@@ -169,35 +182,29 @@ export function Lobby() {
                     )}
                     {open && (
                       <div
-                        className="flex w-full flex-wrap gap-2 pt-1"
+                        className="flex w-full flex-wrap items-center gap-1.5 pl-[56px]"
                         role="group"
                         aria-label={t('lobby.color.pick')}
                       >
                         {PLAYER_COLORS.map((c, i) => {
                           const wearer = state.players.find((o) => o.colorIndex === i)
-                          const taken = wearer !== undefined && wearer.id !== p.id
+                          // Only what is free; a taken colour is no choice.
+                          if (wearer && wearer.id !== p.id) return null
                           const mine = wearer?.id === p.id
                           return (
                             <button
                               key={c.ink}
                               type="button"
-                              disabled={taken}
                               aria-pressed={mine}
                               aria-label={c.name[locale]}
-                              title={
-                                taken
-                                  ? t('lobby.color.taken', { color: c.name[locale] })
-                                  : c.name[locale]
-                              }
-                              className="shrink-0 rounded-full p-0 transition-transform enabled:hover:scale-110 disabled:opacity-25"
+                              title={c.name[locale]}
+                              className="shrink-0 rounded-full p-0"
                               style={{
-                                // Fixed, past the global touch minimum: a seal
-                                // is round, not a pill.
-                                width: 34,
-                                height: 34,
+                                width: 16,
+                                height: 16,
                                 minHeight: 0,
                                 background: c.ink,
-                                boxShadow: mine ? `0 0 0 2px #fbf8ef, 0 0 0 4px ${c.ink}` : undefined,
+                                boxShadow: mine ? `0 0 0 1.5px #fbf8ef, 0 0 0 2.5px ${c.ink}` : undefined,
                               }}
                               onClick={() => {
                                 if (!mine) dispatch({ type: 'chooseColor', colorIndex: i, by: p.id })

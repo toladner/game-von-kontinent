@@ -203,10 +203,10 @@ it('lets a house trade its colour for a free one before sailing', () => {
   useGame.setState({ net: null })
   render(<App />)
 
-  // Round one device every seal is open; Bo already wears red.
+  // Round one device every house may change; Bo's red is not on offer.
   fireEvent.click(screen.getByRole('button', { name: /Blau/ }))
   const swatches = within(screen.getByRole('group', { name: 'Eine freie Farbe wählen' }))
-  expect((swatches.getByRole('button', { name: 'Rot' }) as HTMLButtonElement).disabled).toBe(true)
+  expect(swatches.queryByRole('button', { name: 'Rot' })).toBeNull()
   fireEvent.click(swatches.getByRole('button', { name: 'Türkis' }))
   expect(useGame.getState().state!.players[0]!.colorIndex).toBe(6)
 })
@@ -215,9 +215,8 @@ it('lets a house recolour only itself over the wire, and opens the quay for talk
   atTheQuay('N76K')
   render(<App />)
 
-  const bos = screen.getByRole('button', { name: /Rot/ }) as HTMLButtonElement
-  expect(bos.disabled).toBe(true)
-  expect((screen.getByRole('button', { name: /Blau/ }) as HTMLButtonElement).disabled).toBe(false)
+  expect(screen.queryByRole('button', { name: /Rot/ })).toBeNull()
+  expect(screen.getByRole('button', { name: /Blau/ })).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Zuruf über den Kai' })).toBeTruthy()
   expect(screen.getByLabelText('Telegramm an alle')).toBeTruthy()
 })
