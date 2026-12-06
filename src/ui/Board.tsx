@@ -816,7 +816,7 @@ export function Board({
                           <path
                             key={i}
                             aria-label={t(f.open ? 'auftrag.open.title' : 'auftrag.sheet.title')}
-                            d={`M${p.x} ${y}h9l-2.6 2.3l2.6 2.3h-9z`}
+                            d={portFlag(p.x, y)}
                             fill={f.ink}
                             stroke="#2a2118"
                             strokeOpacity={f.open ? 0.45 : 0.25}
@@ -1015,6 +1015,16 @@ function deckTokens(ctx: EngineContext, player: PlayerState, vehicle: VehicleIns
     .join(',')
 }
 
+/**
+ * The house flag as the plan flies it over a port with an order bound there:
+ * a swallowtail nine wide, four and a half deep, notched a third of the way
+ * in. Shared with the crate that order is waiting for, so the two match.
+ */
+function portFlag(x: number, y: number, width = 9): string {
+  const k = width / 9
+  return `M${x} ${y}h${9 * k}l${-2.6 * k} ${2.3 * k}l${2.6 * k} ${2.3 * k}h${-9 * k}z`
+}
+
 const Ship = memo(function Ship({
   vehicleId,
   player,
@@ -1079,10 +1089,20 @@ const Ship = memo(function Ship({
         <path d="M8 21V8h14l7 7v6z" fill={color} opacity={0.85} />
         <rect x="12" y="0" width="2.5" height="9" fill={color} />
         <rect x="19" y="2" width="2.5" height="7" fill={color} />
-        {crates.map((c, i) => {
+        {crates.map((heaped, i) => {
           const lot = lots[i] ?? ''
           const damaged = lot.includes('!')
           const ordered = lot.includes('^')
+          // The order's crate is a size up, so its flag reads at a glance.
+          const c = ordered
+            ? {
+                ...heaped,
+                x: heaped.x - heaped.w * 0.2,
+                y: heaped.y - heaped.h * 0.4,
+                w: heaped.w * 1.4,
+                h: heaped.h * 1.4,
+              }
+            : heaped
           const ink = CATEGORY_INK[lot.replace(/[!^]/g, '') as keyof typeof CATEGORY_INK]
           // A soaked crate has slumped further than its neighbours.
           const tilt = damaged ? c.tilt + (i % 2 ? 9 : -9) : c.tilt
@@ -1099,7 +1119,7 @@ const Ship = memo(function Ship({
                 strokeWidth={0.8}
               />
               {/* The trade's colour, as the hold's crates carry it. */}
-              {ink && (
+              {ink && !ordered && (
                 <rect
                   x={c.x + 0.4}
                   y={c.y + 0.4}
@@ -1110,20 +1130,20 @@ const Ship = memo(function Ship({
                 />
               )}
               {ordered && (
-                // The shipper's lot is stencilled with a pennant in the house
-                // colour: a pole and a full flag, read as a flag at any size.
+                // The shipper's lot is stencilled with the very flag its
+                // destination flies on the plan, so the two read as one.
                 <>
                   <line
-                    x1={c.x + 2.4}
-                    y1={c.y + c.h * 0.82}
-                    x2={c.x + 2.4}
-                    y2={c.y + c.h * 0.16}
+                    x1={c.x + 1.3}
+                    y1={c.y + c.h * 0.86}
+                    x2={c.x + 1.3}
+                    y2={c.y + c.h * 0.14}
                     stroke="#2a2118"
                     strokeWidth={0.55}
                     strokeLinecap="round"
                   />
                   <path
-                    d={`M${c.x + 2.4} ${c.y + c.h * 0.16}H${c.x + c.w - 0.8}V${c.y + c.h * 0.54}H${c.x + 2.4}z`}
+                    d={portFlag(c.x + 1.3, c.y + c.h * 0.14, c.w - 2)}
                     fill={color}
                     stroke="#2a2118"
                     strokeWidth={0.3}
