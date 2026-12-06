@@ -1110,15 +1110,26 @@ const Ship = memo(function Ship({
                 />
               )}
               {ordered && (
-                // The shipper's lot is stencilled with the house flag, the
-                // same pennant its destination flies on the plan.
-                <path
-                  d={`M${c.x + 2} ${c.y + c.h * 0.22}h${c.w - 2.5}l${-(c.w - 2.5) * 0.28} ${c.h * 0.28}l${(c.w - 2.5) * 0.28} ${c.h * 0.28}h${-(c.w - 2.5)}z`}
-                  fill={color}
-                  stroke="#2a2118"
-                  strokeWidth={0.3}
-                  strokeLinejoin="round"
-                />
+                // The shipper's lot is stencilled with a pennant in the house
+                // colour: a pole and a full flag, read as a flag at any size.
+                <>
+                  <line
+                    x1={c.x + 2.4}
+                    y1={c.y + c.h * 0.82}
+                    x2={c.x + 2.4}
+                    y2={c.y + c.h * 0.16}
+                    stroke="#2a2118"
+                    strokeWidth={0.55}
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d={`M${c.x + 2.4} ${c.y + c.h * 0.16}H${c.x + c.w - 0.8}V${c.y + c.h * 0.54}H${c.x + 2.4}z`}
+                    fill={color}
+                    stroke="#2a2118"
+                    strokeWidth={0.3}
+                    strokeLinejoin="round"
+                  />
+                </>
               )}
               {damaged && (
                 <>
