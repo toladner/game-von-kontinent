@@ -1096,7 +1096,7 @@ const Ship = memo(function Ship({
         <rect x="19" y="2" width="2.5" height="7" fill={color} stroke="#2a2118" strokeWidth={0.6} />
         <rect x="12" y="0" width="2.5" height="2" fill="#2a2118" />
         <rect x="19" y="2" width="2.5" height="2" fill="#2a2118" />
-        <path d="M8 21V8h14l7 7v6z" fill={color} fillOpacity={0.85} stroke="#2a2118" strokeWidth={0.7} strokeLinejoin="round" />
+        <path d="M8 22V8h14l7 7v7z" style={{ fill: `color-mix(in srgb, ${color} 85%, #fbf8ef)` }} stroke="#2a2118" strokeWidth={0.7} strokeLinejoin="round" />
         {crates.map((heaped, i) => {
           const lot = lots[i] ?? ''
           const damaged = lot.includes('!')
