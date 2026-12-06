@@ -143,7 +143,7 @@ describe('the front page', () => {
     }
 
     // Every mode has a dropdown of its own.
-    for (const label of ['Spielplan', 'Fahrtweise', 'Sicht', 'Angebot', 'Preise', 'Konjunktur']) {
+    for (const label of ['Spielplan', 'Fahrtweise', 'Angebot', 'Preise', 'Konjunktur']) {
       expect(opener(label).getAttribute('aria-haspopup'), label).toBe('listbox')
     }
 
@@ -170,21 +170,11 @@ describe('the front page', () => {
     expect((screen.getByLabelText('Fahrzeit je Punkt') as HTMLInputElement).type).toBe('range')
     expect((screen.getByLabelText('Länge der Saison') as HTMLInputElement).type).toBe('range')
 
-    // Sicht "realistisch" is on the shelf but not for sale: the engine
-    // carries it, the game around it is unfinished, and the list says so
-    // rather than quietly dropping it.
+    // Sicht is not offered: realistic sight is not finished, and a choice
+    // with one live option is no choice.
     choose('Fahrtweise', 'Mit Würfel')
     expect(screen.queryByLabelText('Runden')).toBeTruthy()
-    fireEvent.click(opener('Sicht'))
-    const sichten = screen.getByRole('listbox', { name: 'Sicht' })
-    const fog = [...sichten.querySelectorAll('button')].find((b) =>
-      (b.textContent ?? '').includes('Realistisch'),
-    )!
-    expect(fog.disabled).toBe(true)
-    expect(fog.textContent).toContain('in Vorbereitung')
-    fireEvent.click(fog)
-    expect(opener('Sicht').textContent).toContain('Normal')
-    fireEvent.keyDown(opener('Sicht'), { key: 'Escape' })
+    expect(screen.queryByText('Sicht')).toBeNull()
     fireEvent.click(screen.getByText('Weiter'))
     expect(
       (screen.getByText('Partie eröffnen').closest('button') as HTMLButtonElement).disabled,

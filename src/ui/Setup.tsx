@@ -13,11 +13,9 @@ import { hasSavedGame, PLAYER_COLORS, useGame } from '@app/store'
 import {
   CAPABILITIES,
   DEFAULT_OPTIONS,
-  isReady,
   PACKS,
   type GameOptions,
   type JoinPolicy,
-  type Sicht,
   type Angebot,
   type Preise,
   type Konjunktur,
@@ -554,24 +552,6 @@ const travelOptions = (T: Translate): readonly DropdownOption<Travel>[] => [
   },
 ]
 
-const sichtOptions = (T: Translate): readonly DropdownOption<Sicht>[] => [
-  {
-    id: 'normal',
-    label: T.t('setup.sight.normal'),
-    hint: T.t('setup.sight.normal.hint'),
-  },
-  {
-    id: 'realistisch',
-    label: T.t('setup.sight.realistic'),
-    hint: isReady('sicht:realistisch')
-      ? T.t('setup.sight.realistic.hint')
-      : (CAPABILITIES['sicht:realistisch']!.note?.[T.locale] ?? ''),
-    // Fertig genug, um im Verzeichnis zu stehen, nicht fertig genug, um
-    // gespielt zu werden — siehe den Eintrag in options.ts.
-    disabled: !isReady('sicht:realistisch'),
-  },
-]
-
 const angebotOptions = (T: Translate): readonly DropdownOption<Angebot>[] => [
   { id: 'fest', label: T.t('setup.supply.fixed'), hint: T.t('setup.supply.fixed.hint') },
   { id: 'zufaellig', label: T.t('setup.supply.random'), hint: T.t('setup.supply.random.hint') },
@@ -753,32 +733,7 @@ export function StepOptionen({
             label={t('setup.field.travel')}
             value={options.travel}
             options={travelOptions(T)}
-            onChange={(travel) =>
-              // Fog only means anything once ships take real time to arrive,
-              // so going back to dice has to take it with them.
-              setOptions((o) => ({
-                ...o,
-                travel,
-                sicht: travel === 'wuerfel' ? 'normal' : o.sicht,
-              }))
-            }
-          />
-        </Field>
-
-        <Field label={t('setup.field.sight')} hint={hintFor(sichtOptions(T), options.sicht)}>
-          <Dropdown
-            label={t('setup.field.sight')}
-            value={options.sicht}
-            options={sichtOptions(T)}
-            onChange={(sicht) =>
-              setOptions((o) =>
-                sicht === 'realistisch'
-                  ? // Nothing to lose sight of without real time and a second
-                    // captain, so choosing fog brings both with it.
-                    { ...o, sicht, travel: 'echtzeit', fleetLimit: Math.max(o.fleetLimit, 2) }
-                  : { ...o, sicht },
-              )
-            }
+            onChange={(travel) => setOptions((o) => ({ ...o, travel }))}
           />
         </Field>
 

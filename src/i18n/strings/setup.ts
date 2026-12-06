@@ -62,7 +62,6 @@ export const SETUP = {
     en: 'How ships get from harbour to harbour.',
   },
   'setup.field.travel': { de: 'Fahrtweise', en: 'Travel' },
-  'setup.field.sight': { de: 'Sicht', en: 'Sight' },
   'setup.field.pace': { de: 'Fahrzeit je Punkt', en: 'Sailing time per mark' },
   'setup.field.season': { de: 'Länge der Saison', en: 'Length of the season' },
   'setup.field.rounds': { de: 'Runden', en: 'Rounds' },
@@ -86,16 +85,6 @@ export const SETUP = {
   'setup.travel.realtime.hint': {
     de: 'Schiffe brauchen echte Zeit von Hafen zu Hafen. Kurs setzen, weggehen, später nachsehen — auch wenn niemand zuschaut, fahren die Schiffe weiter.',
     en: 'Ships take real hours from harbour to harbour. Set a course, go away, look again later — the ships sail on whether or not anyone is watching.',
-  },
-  'setup.sight.normal': { de: 'Normal', en: 'Normal' },
-  'setup.sight.normal.hint': {
-    de: 'Sie sehen jederzeit, wo jedes Fahrzeug steht, und Befehle wirken sofort.',
-    en: 'You see where every vessel is at all times, and orders take effect at once.',
-  },
-  'setup.sight.realistic': { de: 'Realistisch', en: 'Realistic' },
-  'setup.sight.realistic.hint': {
-    de: 'Sie wissen nur, wo Sie selbst sind. Befehle an entfernte Kapitäne gehen per Brieftaube — ob sie ankommt, erfahren Sie nie. Schaltet die Echtzeitfahrt mit ein.',
-    en: 'You know only where you are yourself. Orders to distant captains go by carrier pigeon — whether one arrives you never learn. Turns real-time sailing on with it.',
   },
 
   'setup.section.market': { de: 'Der Markt', en: 'The market' },

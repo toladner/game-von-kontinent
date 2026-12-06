@@ -196,7 +196,9 @@ export const CAPABILITIES: Record<string, Capability> = {
   'travel:echtzeit': { ready: true, note: null },
   'sicht:normal': { ready: true, note: null },
   /*
-   * Sicht "realistisch" is switched off at the door rather than removed.
+   * Sicht "realistisch" is switched off rather than removed: the setup
+   * screen no longer offers a choice of sight at all, and every table opens
+   * under normal sight.
    *
    * The engine carries it and the tests exercise it — projection, sightings,
    * pigeons, the lot — but the game around it is not finished. The plainest
