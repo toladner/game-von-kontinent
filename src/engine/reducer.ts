@@ -13,11 +13,11 @@ import type {
   Sighting,
   VehicleInstance,
 } from './state'
-import { flagship, SHIP_STYLES, shipStyleOf, type ShipStyle } from './state'
+import { flagship } from './state'
 import { seeVehicle } from './fog'
 import { makePersona, makeShipIdentity } from './persona'
 import { lotRiskPercent, REGELSTAND, regelnFuer } from './regeln'
-import { nextInt, pick, seedFrom } from './rng'
+import { nextInt } from './rng'
 import { cardSwap, goodOf, type EngineContext } from './context'
 import {
   auftragOnArrival,
@@ -1103,8 +1103,6 @@ export function applyAction(
   // nothing, so it is safe after the close — and a rejected move was never
   // stored, so no finished season's log reads differently for it.
   if (action.type === 'telegramm') return applyTelegramm(state, action)
-  // A look, not a move: as safe after the close as a telegram is.
-  if (action.type === 'chooseShip') return applyChooseShip(state, action)
 
   if (state.phase === 'over') return reject(state, 'reject.gameOver')
 
@@ -2222,7 +2220,6 @@ function applyJoin(
     name,
     persona: makePersona(name, ctx.pack.id, action.gender),
     colorIndex: state.players.length,
-    schiff: firstLook(state, action.playerId),
     cash: draft.config.startingCapital,
     fleet: [firstShip],
     aboard: firstShip.id,
@@ -2297,35 +2294,6 @@ function applyTelegramm(
 
   // The state is untouched: this is the one action that only says something.
   return { state, events: [{ type: 'telegramm', playerId: sender.id, text }] }
-}
-
-/**
- * The style a house's ships are drawn in until it picks one: drawn at the
- * table, on a stream of its own so the dice are none the wiser, and from the
- * styles nobody at the table has yet while any are left.
- */
-function firstLook(state: GameState, playerId: string): ShipStyle {
-  const taken = new Set(state.players.map(shipStyleOf))
-  const free = SHIP_STYLES.filter((s) => !taken.has(s))
-  const [style] = pick(free.length > 0 ? free : SHIP_STYLES, seedFrom(`schiff:${state.rng.s}:${playerId}`))
-  return style
-}
-
-/** Paint the house's ships in another style. Nothing else changes. */
-function applyChooseShip(
-  state: GameState,
-  action: Extract<GameAction, { type: 'chooseShip' }>,
-): ActionResult {
-  const index = state.players.findIndex((p) => p.id === action.by)
-  if (index < 0) return reject(state, 'reject.notAtTable')
-  if (!SHIP_STYLES.includes(action.style)) return reject(state, 'reject.noSuchShip')
-  return {
-    state: {
-      ...state,
-      players: state.players.map((p, i) => (i === index ? { ...p, schiff: action.style } : p)),
-    },
-    events: [],
-  }
 }
 
 function applyStart(state: GameState): ActionResult {

@@ -4,10 +4,9 @@ import { NotifyCheck } from './NotifyCheck'
 import { ShareRow } from './Lobby'
 import { StepOptionen } from './Setup'
 import { optionsOf, settingsOf, type GameOptions } from '@app/options'
-import { PLAYER_COLORS, useGame, type NetState } from '@app/store'
+import { useGame, type NetState } from '@app/store'
 import { REGELSTAND } from '@engine/regeln'
-import { SHIP_STYLES, shipStyleOf, type GameState, type PlayerState } from '@engine/state'
-import { ShipArt } from './ShipArt'
+import type { GameState } from '@engine/state'
 import { useLocaleStore, useT } from '@app/locale'
 import { TYPEFACES, useTypefaceStore, type Typeface } from '@app/typeface'
 import { LOCALES, LOCALE_NAMES } from '@i18n/locale'
@@ -48,9 +47,6 @@ export function SettingsSheet({
   const [ordering, setOrdering] = useState(false)
   const reconfigure = useGame((s) => s.reconfigure)
   const dispatch = useGame((s) => s.dispatch)
-  const localActing = useGame((s) => s.localActing)
-  /** The house this device sits at, whose ships it may repaint. */
-  const me = state.players.find((p) => p.id === (net?.playerId ?? localActing))
   const realtime = state.config.travel === 'echtzeit'
   const isHost = net !== null && net.playerId === state.hostId
   /** A table opened under an older edition, with a newer one available. */
@@ -69,13 +65,6 @@ export function SettingsSheet({
       <Group title={t('ui.typeface')}>
         <TypefacePicker />
       </Group>
-
-      {me && (
-        <Group title={t('ui.ship')}>
-          <ShipPicker player={me} />
-          <p className="text-ink-faint mt-1.5 text-[12px] leading-snug">{t('ui.ship.note')}</p>
-        </Group>
-      )}
 
       <Group title={t('settings.notices')}>
         <p className="text-ink-soft text-[12px] leading-snug">
@@ -281,33 +270,6 @@ export function LanguagePicker() {
           lang={option}
         >
           {LOCALE_NAMES[option]}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-/** The ship styles, each drawn in the house's own colour. */
-function ShipPicker({ player }: { player: PlayerState }) {
-  const { t } = useT()
-  const dispatch = useGame((s) => s.dispatch)
-  const current = shipStyleOf(player)
-  const color = PLAYER_COLORS[player.colorIndex % PLAYER_COLORS.length]?.ink ?? '#1b1b1b'
-
-  return (
-    <div className="grid grid-cols-4 gap-2" role="group" aria-label={t('ui.ship')}>
-      {SHIP_STYLES.map((style) => (
-        <button
-          key={style}
-          type="button"
-          aria-pressed={style === current}
-          onClick={() => dispatch({ type: 'chooseShip', style, by: player.id })}
-          className={`btn flex flex-col items-center gap-1 px-1 py-2 text-[11px] ${style === current ? 'btn-primary' : ''}`}
-        >
-          <svg viewBox="-1 -8 40 39" width={52} height={50} aria-hidden>
-            <ShipArt style={style} color={color} />
-          </svg>
-          {t(`ui.ship.${style}`)}
         </button>
       ))}
     </div>

@@ -2,7 +2,6 @@ import type { Message } from '../i18n'
 import type { Localized } from '../i18n/locale'
 import type { GoodId, Money, NodeId, PortId } from './types'
 import type { Gender } from './persona'
-import type { ShipStyle } from './state'
 
 /**
  * Everything a player can do, as plain serialisable data.
@@ -106,11 +105,6 @@ export type GameAction =
    * there is no turn to infer the sender from.
    */
   | { readonly type: 'telegramm'; readonly text: string; readonly by?: string }
-  /**
-   * How the house's ships are drawn. Only a look, so like a telegram it
-   * waits for no turn; it is an action so every device draws the same ship.
-   */
-  | { readonly type: 'chooseShip'; readonly style: ShipStyle; readonly by?: string }
   /**
    * The world clock, carried as data so the reducer never reads it itself.
    * Only this action moves time, which is what keeps replays exact.

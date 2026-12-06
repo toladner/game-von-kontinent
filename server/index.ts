@@ -779,8 +779,6 @@ export class GameRoom {
     // turn it is — a table where you may only speak when it is your turn is
     // not a table anybody would talk at. The sender is already pinned above.
     if (action.type === 'telegramm') return null
-    // Nor is repainting one's own ships.
-    if (action.type === 'chooseShip') return null
 
     /*
      * Real-time play has no turn to wait for. The ships sail on a clock and
