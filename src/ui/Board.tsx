@@ -190,7 +190,8 @@ export function Board({
           const pts: Point[] = []
           for (const [raw, lat] of ring) {
             if (raw === undefined || lat === undefined) continue
-            const lon = wrap && last !== null ? last + ((((raw - last) % 360) + 540) % 360) - 180 : raw
+            const lon: number =
+              wrap && last !== null ? last + ((((raw - last) % 360) + 540) % 360) - 180 : raw
             last = lon
             pts.push(xy(lat, lon))
           }
@@ -671,7 +672,7 @@ export function Board({
       for (const id of ids) {
         const at = positions.get(id)
         if (!at) continue
-        const p = last ? { x: near(last.x, at.x), y: at.y } : at
+        const p: Point = last ? { x: near(last.x, at.x), y: at.y } : at
         d += `${last ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`
         last = p
       }

@@ -620,9 +620,14 @@ export const Portrait = memo(function Portrait({
               )}
             </g>
           )}
-          <g stroke={ink} strokeWidth={brows === 1 ? 1.3 : woman ? 0.6 : 0.9} fill="none" opacity={grey ? 0.6 : 1}>
-            <path d={BROWS[brows][0]} />
-            <path d={BROWS[brows][1]} />
+          <g
+            stroke={ink}
+            strokeWidth={brows === 1 ? 1.3 : woman ? 0.6 : 0.9}
+            fill="none"
+            opacity={grey ? 0.6 : 1}
+          >
+            <path d={BROWS[brows]![0]} />
+            <path d={BROWS[brows]![1]} />
           </g>
 
           {/* Nase und Mund */}
