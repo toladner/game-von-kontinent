@@ -179,6 +179,28 @@ export function Board({
 
   // --- static geometry, computed once -------------------------------------
 
+  /** Every coast as points on the board, for finding open water. */
+  const landRings = useMemo(() => {
+    const out: Point[][] = []
+    const file = land as unknown as LandFile
+    for (const feature of file.features) {
+      for (const poly of feature.polygons) {
+        for (const ring of poly) {
+          let last: number | null = null
+          const pts: Point[] = []
+          for (const [raw, lat] of ring) {
+            if (raw === undefined || lat === undefined) continue
+            const lon = wrap && last !== null ? last + ((((raw - last) % 360) + 540) % 360) - 180 : raw
+            last = lon
+            pts.push(xy(lat, lon))
+          }
+          out.push(pts)
+        }
+      }
+    }
+    return out
+  }, [xy, wrap])
+
   const landPaths = useMemo(() => {
     const file = land as unknown as LandFile
     return file.features.map((feature) => {
@@ -214,6 +236,36 @@ export function Board({
     }
     return d
   }, [map.lanes, positions, near])
+
+  /*
+   * The title and the compass, printed in open water as on the board of
+   * 1950, where they sit off Chile with Kap Horn below them. Every plan has
+   * its own edges, so the place is found rather than fixed: the clearest
+   * patch of sea — no coast, no harbour, no lane through the lettering —
+   * and of the clear ones, the one nearest the lower left, where the
+   * original puts it.
+   */
+  const cartouche = useMemo(
+    () =>
+      openWater(
+        landRings,
+        // Every lane as a row of points, so one passing between two marks
+        // still counts as passing through.
+        map.lanes.flatMap((lane) => {
+          const a = positions.get(lane.a)
+          const b = positions.get(lane.b)
+          if (!a || !b) return []
+          const bx = near(a.x, b.x)
+          return [0, 0.25, 0.5, 0.75, 1].map((t) => ({
+            x: a.x + (bx - a.x) * t,
+            y: a.y + (b.y - a.y) * t,
+          }))
+        }),
+        BOARD_W,
+        H,
+      ),
+    [landRings, map.lanes, positions, near, H],
+  )
 
   const seaDots = useMemo(
     () =>
@@ -945,7 +997,7 @@ export function Board({
             ) : null,
           )}
 
-          <CompassRose x={BOARD_W * 0.06} y={H * 0.82} />
+          {cartouche && <Cartouche x={cartouche.x} y={cartouche.y} />}
         </g>
 
         <rect
@@ -1235,9 +1287,128 @@ const Ship = memo(function Ship({
   )
 })
 
+/** How much sea the title and compass take, in board units. */
+export const CARTOUCHE_W = 236
+export const CARTOUCHE_H = 62
+
+/**
+ * The top-left corner of the clearest stretch of sea a CARTOUCHE_W x
+ * CARTOUCHE_H block will fit in.
+ *
+ * Clear means clear all round, not merely not on top of anything: each spot
+ * is scored for what lies under the lettering and, more lightly, for what
+ * lies in three widening rings of sea around it, so the title ends up with
+ * water on every side rather than jammed against a coast or a lane. The
+ * board's own edges count as obstacles too — they are where the app's bars
+ * sit. Among equally open spots, the one nearest the lower left wins, where
+ * the original prints it. Run once per plan.
+ */
+export function openWater(
+  rings: readonly Point[][],
+  marks: readonly Point[],
+  W: number,
+  H: number,
+): Point | null {
+  const boxes = rings.map((r) => {
+    let x0 = Infinity
+    let y0 = Infinity
+    let x1 = -Infinity
+    let y1 = -Infinity
+    for (const p of r) {
+      x0 = Math.min(x0, p.x)
+      y0 = Math.min(y0, p.y)
+      x1 = Math.max(x1, p.x)
+      y1 = Math.max(y1, p.y)
+    }
+    return { x0, y0, x1, y1 }
+  })
+  const onLand = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x > W || y > H) return true
+    for (let i = 0; i < rings.length; i++) {
+      const b = boxes[i]!
+      if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) continue
+      const r = rings[i]!
+      let inside = false
+      for (let j = 0, k = r.length - 1; j < r.length; k = j++) {
+        const a = r[j]!
+        const c = r[k]!
+        if (a.y > y !== c.y > y && x < ((c.x - a.x) * (y - a.y)) / (c.y - a.y) + a.x) inside = !inside
+      }
+      if (inside) return true
+    }
+    return false
+  }
+
+  /** What a block grown by `pad` all round covers: coast heavily, lanes less. */
+  const covered = (x: number, y: number, pad: number) => {
+    let hits = 0
+    const w = CARTOUCHE_W + 2 * pad
+    const h = CARTOUCHE_H + 2 * pad
+    for (let i = 0; i <= 8; i++) {
+      for (let j = 0; j <= 4; j++) {
+        if (onLand(x - pad + (w * i) / 8, y - pad + (h * j) / 4)) hits += 10
+      }
+    }
+    for (const m of marks) {
+      if (m.x > x - pad && m.x < x - pad + w && m.y > y - pad && m.y < y - pad + h) hits += 3
+    }
+    return hits
+  }
+
+  let best: { x: number; y: number; score: number } | null = null
+  for (let x = 0; x + CARTOUCHE_W <= W; x += 12) {
+    for (let y = 0; y + CARTOUCHE_H <= H; y += 10) {
+      const under = covered(x, y, 0)
+      if (under > 0) continue
+      const score =
+        covered(x, y, 14) * 4 +
+        covered(x, y, 32) * 2 +
+        covered(x, y, 56) +
+        // Lower left first: the nearer that corner, the smaller the tiebreak.
+        (x + (H - y - CARTOUCHE_H)) / (W + H)
+      if (!best || score < best.score) best = { x, y, score }
+    }
+  }
+  return best ? { x: best.x, y: best.y } : null
+}
+
+/**
+ * »Von Kontinent zu Kontinent«, set as the board sets it: the little words
+ * small, Kontinent large and bold, the second line stepped in. The title is
+ * the game's name and is not translated. The compass stands beside it.
+ */
+const Cartouche = memo(function Cartouche({ x, y }: { x: number; y: number }) {
+  return (
+    <g
+      transform={`translate(${x} ${y})`}
+      pointerEvents="none"
+      fill="#1d3f47"
+      style={{ fontFamily: 'var(--font-display)' }}
+    >
+      <text x={0} y={26}>
+        <tspan fontSize={13} fontWeight={600}>
+          Von{' '}
+        </tspan>
+        <tspan fontSize={26} fontWeight={800}>
+          Kontinent
+        </tspan>
+      </text>
+      <text x={20} y={54}>
+        <tspan fontSize={13} fontWeight={600}>
+          zu{' '}
+        </tspan>
+        <tspan fontSize={26} fontWeight={800}>
+          Kontinent
+        </tspan>
+      </text>
+      <CompassRose x={CARTOUCHE_W - 26} y={CARTOUCHE_H / 2} />
+    </g>
+  )
+})
+
 const CompassRose = memo(function CompassRose({ x, y }: { x: number; y: number }) {
   return (
-    <g transform={`translate(${x} ${y})`} opacity={0.45} pointerEvents="none">
+    <g transform={`translate(${x} ${y})`} opacity={0.7} pointerEvents="none">
       <circle r={22} fill="none" stroke="#2a5f6b" strokeWidth={0.8} />
       <circle r={15} fill="none" stroke="#2a5f6b" strokeWidth={0.4} />
       <path d="M0 -21 L4 0 L0 21 L-4 0 Z" fill="#2a5f6b" opacity={0.75} />
