@@ -1229,8 +1229,8 @@ export function hasSavedGame(): boolean {
  *
  * The next four are for tables the box never anticipated. They are picked for
  * the widest hue gaps left over — teal between blue and green, carmine
- * between violet and red, olive between ochre and green, slate against black
- * — and every one of them is dark enough for white lettering, because the
+ * between violet and red, then brown and grey: olive and slate sat too close
+ * to green and blue to tell apart on the plan. Every one of them is dark enough for white lettering, because the
  * chips and the helm switcher print names on top of them.
  *
  * Ten inks on one sepia chart is more than any palette reads cleanly at a
@@ -1246,8 +1246,8 @@ export const PLAYER_COLORS = [
   { ink: '#1b1b1b', name: { de: 'Schwarz', en: 'Black' } },
   { ink: '#0e6d72', name: { de: 'Türkis', en: 'Turquoise' } },
   { ink: '#a52a5f', name: { de: 'Karmin', en: 'Carmine' } },
-  { ink: '#5f6a1e', name: { de: 'Oliv', en: 'Olive' } },
-  { ink: '#55606a', name: { de: 'Schiefer', en: 'Slate' } },
+  { ink: '#6b4226', name: { de: 'Braun', en: 'Brown' } },
+  { ink: '#6e6e6e', name: { de: 'Grau', en: 'Grey' } },
 ] as const
 
 /**
