@@ -59,8 +59,8 @@ describe('trader personas', () => {
       const m = makePersona(name, '', 'm')
       expect(w.portrait.beard).toBe(0)
       expect(w.portrait.gender).toBe('w')
-      // 4 and 5 are the Haube and the Kopftuch.
-      expect(m.portrait.headwear).toBeLessThan(4)
+      // Haube, Kopftuch, Pillbox and the wide hat with its flower.
+      expect([4, 5, 10, 11]).not.toContain(m.portrait.headwear)
     }
   })
 
@@ -95,13 +95,16 @@ describe('trader personas', () => {
     ]
     const spread = (get: (t: (typeof traits)[number]) => number) =>
       new Set(traits.map(get)).size
-    expect(spread((t) => t.face)).toBe(4)
-    expect(spread((t) => t.hair)).toBeGreaterThanOrEqual(9)
-    expect(spread((t) => t.beard)).toBe(6)
-    expect(spread((t) => t.headwear)).toBeGreaterThanOrEqual(6)
-    expect(spread((t) => t.accessory)).toBeGreaterThanOrEqual(6)
-    expect(spread((t) => t.collar)).toBe(4)
+    expect(spread((t) => t.face)).toBe(6)
+    expect(spread((t) => t.hair)).toBeGreaterThanOrEqual(15)
+    expect(spread((t) => t.beard)).toBe(9)
+    expect(spread((t) => t.headwear)).toBeGreaterThanOrEqual(10)
+    expect(spread((t) => t.accessory)).toBeGreaterThanOrEqual(9)
+    expect(spread((t) => t.collar)).toBe(9)
     expect(spread((t) => t.age)).toBe(3)
+    expect(spread((t) => t.brows ?? 0)).toBe(4)
+    expect(spread((t) => t.eyes ?? 0)).toBe(3)
+    expect(spread((t) => t.mouth ?? 0)).toBe(4)
   })
 })
 
