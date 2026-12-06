@@ -1,15 +1,16 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '@app/locale'
 import { AnchorGlyph } from './Glyphs'
-import type { GameState, PlayerState, VehicleInstance } from '@engine/state'
+import type { GameState, PlayerState, ShipStyle, VehicleInstance } from '@engine/state'
 import type { EngineContext } from '@engine/context'
 import type { Port } from '@engine/types'
 import { isPort } from '@engine/mapbuild'
 import { project } from '@engine/geo'
-import { flagship, voyageProgress } from '@engine/state'
+import { flagship, shipStyleOf, voyageProgress } from '@engine/state'
 import land from '@content/geo/land.json'
 import { PLAYER_COLORS } from '@app/store'
 import { CATEGORY_INK } from './Cargo'
+import { ShipArt } from './ShipArt'
 import { deckLoad, heapSeed, MAX_DECK_LOAD, shuffled } from './deckLoad'
 import { lotForAuftrag } from '@engine/auftraege'
 
@@ -877,6 +878,7 @@ export function Board({
                 nudge={s.nudge}
                 load={deckTokens(ctx, s.player, s.vehicle)}
                 heap={heapSeed(s.vehicle.id, s.vehicle.cargo)}
+                style={shipStyleOf(s.player)}
                 sailing={s.sailing}
                 believed={s.vehicle.unseen === true}
               />
@@ -1039,6 +1041,7 @@ const Ship = memo(function Ship({
   nudge,
   load,
   heap,
+  style,
   sailing,
   believed = false,
 }: {
@@ -1052,6 +1055,7 @@ const Ship = memo(function Ship({
   load: string
   /** `heapSeed` of the hold: how this ship's heap is stacked just now. */
   heap: string
+  style: ShipStyle
   sailing: boolean
   /** Sicht "realistisch": drawn where she was last reported, not where she is. */
   believed?: boolean
@@ -1090,10 +1094,7 @@ const Ship = memo(function Ship({
         </>
       )}
       <g transform="translate(-8 -6) scale(0.5)">
-        <path d="M2 22h30l-5 8H7z" fill={color} />
-        <path d="M8 21V8h14l7 7v6z" fill={color} opacity={0.85} />
-        <rect x="12" y="0" width="2.5" height="9" fill={color} />
-        <rect x="19" y="2" width="2.5" height="7" fill={color} />
+        <ShipArt style={style} color={color}>
         {crates.map((heaped, i) => {
           const lot = lots[i] ?? ''
           const damaged = lot.includes('!')
@@ -1178,7 +1179,7 @@ const Ship = memo(function Ship({
             </g>
           )
         })}
-        <path d="M2 22h30l-5 8H7z" fill="none" stroke="#2a2118" strokeWidth="1.4" />
+        </ShipArt>
       </g>
     </g>
   )

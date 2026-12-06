@@ -119,11 +119,32 @@ export interface VehicleInstance {
 /** Kept as an alias: a great deal of code speaks of a player's ship. */
 export type ShipState = VehicleInstance
 
+/**
+ * How a house's ships are drawn on the plan. Only the look: every style
+ * sails, loads and suffers the same, in the house colour.
+ */
+export type ShipStyle = 'frachter' | 'dampfer' | 'schoner' | 'kuemo'
+export const SHIP_STYLES: readonly ShipStyle[] = ['frachter', 'dampfer', 'schoner', 'kuemo']
+
+/**
+ * The style a house's ships are drawn in. Drawn for it when it sits down (see
+ * `firstLook` in the reducer) and changed whenever it likes; a house from a
+ * table opened before there were styles gets one from its id instead.
+ */
+export function shipStyleOf(player: Pick<PlayerState, 'id' | 'schiff'>): ShipStyle {
+  if (player.schiff) return player.schiff
+  let h = 0
+  for (let i = 0; i < player.id.length; i++) h = (Math.imul(h, 31) + player.id.charCodeAt(i)) | 0
+  return SHIP_STYLES[Math.abs(h) % SHIP_STYLES.length]!
+}
+
 export interface PlayerState {
   readonly id: string
   readonly name: string
   readonly persona: Persona
   readonly colorIndex: number
+  /** The look the house chose for its ships; see `shipStyleOf`. */
+  readonly schiff?: ShipStyle
   readonly cash: Money
   /** Every vessel the house owns. Never empty. */
   readonly fleet: readonly VehicleInstance[]

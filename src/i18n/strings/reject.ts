@@ -323,6 +323,11 @@ export const REJECT = {
     de: 'Diese Partie nimmt keine Nachzügler auf.',
     en: 'This game takes no latecomers.',
   },
+  'reject.notAtTable': {
+    de: 'Nur wer am Tisch sitzt, hat Schiffe.',
+    en: 'Only a house at the table has ships.',
+  },
+  'reject.noSuchShip': { de: 'Diese Schiffsform gibt es nicht.', en: 'There is no such ship.' },
   'reject.onlyAtTableMayWire': {
     de: 'Nur wer mit am Tisch sitzt, kann telegrafieren.',
     en: 'Only those at the table may send a wire.',

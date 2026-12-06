@@ -68,6 +68,15 @@ export const UI = {
   // --- Language ----------------------------------------------------------
   'ui.language': { de: 'Sprache', en: 'Language' },
   'ui.typeface': { de: 'Schrift', en: 'Typeface' },
+  'ui.ship': { de: 'Ihr Schiff', en: 'Your ship' },
+  'ui.ship.note': {
+    de: 'So sehen alle am Tisch Ihre Schiffe auf dem Plan — nur das Aussehen, sie fahren alle gleich.',
+    en: 'How everyone at the table sees your ships on the plan — only the look; they all sail alike.',
+  },
+  'ui.ship.frachter': { de: 'Frachter', en: 'Freighter' },
+  'ui.ship.dampfer': { de: 'Dampfer', en: 'Liner' },
+  'ui.ship.schoner': { de: 'Schoner', en: 'Schooner' },
+  'ui.ship.kuemo': { de: 'Kümo', en: 'Coaster' },
   'ui.typeface.grotesk': { de: 'Sans-Serif', en: 'Sans-serif' },
   'ui.typeface.antiqua': { de: 'Serif', en: 'Serif' },
   'ui.language.note': {
