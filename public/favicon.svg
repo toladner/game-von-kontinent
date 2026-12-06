@@ -2,11 +2,9 @@
   <defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6dfe7"/><stop offset="1" stop-color="#7fbccb"/></linearGradient></defs>
   <rect width="512" height="512" fill="url(#sea)"/>
   <g stroke="#6ba9b6" stroke-width="3" opacity="0.35"><path d="M0 128H512M0 256H512M0 384H512M128 0V512M256 0V512M384 0V512"/></g>
-  <path d="M70 196 C 120 40, 330 20, 404 118" fill="none" stroke="#b4368a" stroke-width="14" stroke-linecap="round" stroke-dasharray="0.1 30"/>
-  <circle cx="70" cy="196" r="21" fill="#c8372d" stroke="#2a2118" stroke-width="7"/>
-  <line x1="404" y1="118" x2="404" y2="46" stroke="#2a2118" stroke-width="7" stroke-linecap="round"/>
-  <path d="M404 48h62l-17.91111111111111 15.844444444444445l17.91111111111111 15.844444444444445h-62z" fill="#c0392b" stroke="#2a2118" stroke-width="5" stroke-linejoin="round"/>
-  <circle cx="404" cy="118" r="21" fill="#c8372d" stroke="#2a2118" stroke-width="7"/>
+  <path d="M84 238 C 130 70, 370 30, 432 100" fill="none" stroke="#b4368a" stroke-width="14" stroke-linecap="round" stroke-dasharray="0.1 30"/>
+  <circle cx="432" cy="100" r="22" fill="#c8372d" stroke="#2a2118" stroke-width="7"/>
+  <circle cx="84" cy="238" r="22" fill="#c8372d" stroke="#2a2118" stroke-width="7"/>
   <path d="M86 476q40 -12 80 0q40 12 80 0q40 -12 80 0q40 12 80 0" fill="none" stroke="#fbf8ef" stroke-width="8" stroke-linecap="round" opacity="0.8"/>
   
   <g transform="translate(86 140) scale(10.3)">
@@ -16,29 +14,18 @@
     <rect x="12" y="0" width="2.5" height="2" fill="#2a2118"/>
     <rect x="19" y="2" width="2.5" height="2" fill="#2a2118"/>
     <path d="M8 22V8h14l7 7v7z" fill="#40689d" stroke="#2a2118" stroke-width="0.7" stroke-linejoin="round"/>
-    <g transform="rotate(-0.2935782694257796 4.652012453530917 19.06669908738695)">
-    <rect x="1.7956062621437034" y="16.6333981747739" width="5.712812382774427" height="4.866601825226097" rx="0.4" fill="#c8a877" stroke="#4a3520" stroke-width="0.8"/>
-    <rect x="2.1956062621437034" y="17.0333981747739" width="1.3" height="4.066601825226098" fill="#6f8f43"/>
-  </g><g transform="rotate(-0.7403611172921956 10.770553328981624 18.781547023216262)">
-    <rect x="7.908418644918131" y="16.063094046432525" width="5.724269368126988" height="5.436905953567475" rx="0.4" fill="#c8a877" stroke="#4a3520" stroke-width="0.8"/>
-    <rect x="8.308418644918131" y="16.463094046432523" width="1.3" height="4.636905953567475" fill="#8a5a2a"/>
-  </g><g transform="rotate(-1.1514824288897216 16.99432006990537 18.541337911412118)">
-    <rect x="14.032688013045119" y="15.582675822824239" width="5.923264113720506" height="5.91732417717576" rx="0.4" fill="#c8a877" stroke="#4a3520" stroke-width="0.8"/>
-    <rect x="14.43268801304512" y="15.98267582282424" width="1.3" height="5.11732417717576" fill="#476a8c"/>
-  </g><g transform="rotate(0.37808426027186215 23.02542772947345 18.97380770551972)">
-    <rect x="20.355952126765626" y="16.447615411039443" width="5.3389512054156505" height="5.052384588960558" rx="0.4" fill="#c8a877" stroke="#4a3520" stroke-width="0.8"/>
-    <rect x="20.755952126765624" y="16.847615411039442" width="1.3" height="4.252384588960558" fill="#a2564a"/>
-  </g><g transform="rotate(-0.4214506228454411 28.649648535018787 18.94570203043986)">
-    <rect x="26.094903332181275" y="16.391404060879722" width="5.109490405675023" height="5.108595939120278" rx="0.4" fill="#c8a877" stroke="#4a3520" stroke-width="0.8"/>
-    <rect x="26.494903332181273" y="16.79140406087972" width="1.3" height="4.308595939120278" fill="#a9863f"/>
-  </g><g transform="rotate(-1.4531529136002064 12.938805449521169 13.041626633657142)">
-    <rect x="9.875664043449797" y="10.000577444490045" width="6.126282812142744" height="6.0820983783341935" rx="0.4" fill="#c8a877" stroke="#4a3520" stroke-width="0.8"/>
-    <rect x="10.275664043449797" y="10.400577444490045" width="1.3" height="5.282098378334194" fill="#7d5f92"/>
-  </g><g transform="rotate(1.4209811412729323 19.423103445139713 11.914863551002927)">
-    <rect x="15.193484219773673" y="7.747051279181615" width="8.45923845073208" height="8.335624543642624" rx="0.4" fill="#c8a877" stroke="#4a3520" stroke-width="0.8"/>
-    <line x1="16.493484219773674" y1="14.91568838671427" x2="16.493484219773674" y2="8.914038715291582" stroke="#2a2118" stroke-width="0.55" stroke-linecap="round"/>
-         <path d="M16.493484219773674 8.914038715291582h6.45923845073208l-1.8660022191003787 1.6506942707426424l1.8660022191003787 1.6506942707426424h-6.45923845073208z" fill="#c0392b" stroke="#2a2118" stroke-width="0.3" stroke-linejoin="round"/>
+    <g transform="rotate(-1.227118763839826 10.516513425693848 18.374361758935265)">
+    <rect x="7.5087996677262705" y="15.24872351787053" width="6.015427515935153" height="6.2512764821294695" rx="0.4" fill="#c8a877" stroke="#4a3520" stroke-width="0.8"/>
+    <rect x="7.908799667726271" y="15.64872351787053" width="1.3" height="5.45127648212947" fill="#6f8f43"/>
+  </g><g transform="rotate(0.1251589497551322 16.559043333865702 19.024144416162745)">
+    <rect x="13.924227183661424" y="16.54828883232549" width="5.269632300408556" height="4.951711167674511" rx="0.4" fill="#c8a877" stroke="#4a3520" stroke-width="0.8"/>
+    <rect x="14.324227183661424" y="16.94828883232549" width="1.3" height="4.151711167674511" fill="#476a8c"/>
+  </g><g transform="rotate(0.41878545633517206 22.542529908171854 18.845260111847892)">
+    <rect x="19.59385948406998" y="16.190520223695785" width="5.897340848203748" height="5.309479776304215" rx="0.4" fill="#c8a877" stroke="#4a3520" stroke-width="0.8"/>
+    <rect x="19.99385948406998" y="16.590520223695783" width="1.3" height="4.509479776304215" fill="#a9863f"/>
   </g>
+    <path d="M31 22V4" stroke="#2a2118" stroke-width="0.85" stroke-linecap="round"/>
+    <path d="M31 4.2h7l-2.022222222222222 1.7888888888888888l2.022222222222222 1.7888888888888888h-7z" fill="#c0392b" stroke="#2a2118" stroke-width="0.75" stroke-linejoin="round"/>
     <path d="M2 22h30l-5 8H7z" fill="none" stroke="#2a2118" stroke-width="1.4" stroke-linejoin="round"/>
   </g>
 </svg>
