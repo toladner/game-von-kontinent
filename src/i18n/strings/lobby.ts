@@ -52,6 +52,14 @@ export const LOBBY = {
    * It is the table being told the answer so it can pass it on.
    */
   'lobby.yours': { de: 'Ihr Haus', en: 'Your house' },
+  'lobby.color.change': { de: 'Farbe wechseln', en: 'Change colour' },
+  'lobby.color.pick': { de: 'Eine freie Farbe wählen', en: 'Pick a free colour' },
+  'lobby.color.taken': { de: '{color}, schon vergeben', en: '{color}, already taken' },
+  'lobby.chat': { de: 'Zuruf über den Kai', en: 'Calls across the quay' },
+  'lobby.chat.empty': {
+    de: 'Noch kein Wort gewechselt. Ein Gruß an die anderen Häuser?',
+    en: 'Not a word yet. A greeting for the other houses?',
+  },
   'lobby.lostSeatNote': {
     de: 'Kommt jemand nicht mehr in sein Haus? Mit dem Code oben und demselben Namen wie beim ersten Mal nimmt er seinen Platz zurück — auch wenn schon gespielt wird.',
     en: 'Somebody locked out of their house? With the code above and the same name as the first time, they take their seat back — even once play has begun.',

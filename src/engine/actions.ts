@@ -23,6 +23,11 @@ export type GameAction =
       /** Omitted means "whatever the name rolls" — see makePersona. */
       readonly gender?: Gender
     }
+  /**
+   * A house picks another seal before the ships sail. Seats are dealt a free
+   * colour in join order; this only trades it for another one nobody wears.
+   */
+  | { readonly type: 'chooseColor'; readonly colorIndex: number; readonly by?: string }
   /** The host opens the season. */
   | { readonly type: 'start' }
   /**
@@ -295,6 +300,7 @@ export type GameEvent =
   | { readonly type: 'roundStarted'; readonly round: number; readonly red: boolean }
   | { readonly type: 'gameOver' }
   | { readonly type: 'telegramm'; readonly playerId: string; readonly text: string }
+  | { readonly type: 'colorChosen'; readonly playerId: string; readonly colorIndex: number }
   /**
    * Why an order was refused — as a key and its variables, not a sentence.
    *

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import App from '@app/App'
 import { useGame } from '@app/store'
 import { hasSeatAt, knownTables, type TableSettings } from '@app/net'
@@ -196,4 +196,28 @@ it('marks nobody’s house at a table played round one device', () => {
   render(<App />)
 
   expect(screen.queryByText('Ihr Haus')).toBeNull()
+})
+
+it('lets a house trade its colour for a free one before sailing', () => {
+  atTheQuay('N76K')
+  useGame.setState({ net: null })
+  render(<App />)
+
+  // Round one device every seal is open; Bo already wears red.
+  fireEvent.click(screen.getByRole('button', { name: /Blau/ }))
+  const swatches = within(screen.getByRole('group', { name: 'Eine freie Farbe wählen' }))
+  expect((swatches.getByRole('button', { name: 'Rot' }) as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.click(swatches.getByRole('button', { name: 'Türkis' }))
+  expect(useGame.getState().state!.players[0]!.colorIndex).toBe(6)
+})
+
+it('lets a house recolour only itself over the wire, and opens the quay for talk', () => {
+  atTheQuay('N76K')
+  render(<App />)
+
+  const bos = screen.getByRole('button', { name: /Rot/ }) as HTMLButtonElement
+  expect(bos.disabled).toBe(true)
+  expect((screen.getByRole('button', { name: /Blau/ }) as HTMLButtonElement).disabled).toBe(false)
+  expect(screen.getByRole('heading', { name: 'Zuruf über den Kai' })).toBeTruthy()
+  expect(screen.getByLabelText('Telegramm an alle')).toBeTruthy()
 })

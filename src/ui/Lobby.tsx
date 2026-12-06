@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Portrait } from './Portrait'
 import { StepOptionen } from './Setup'
-import { PLAYER_COLORS, playerLabel, useGame } from '@app/store'
+import { TelegramForm } from './Telegram'
+import { PLAYER_COLORS, playerLabel, useGame, type LogLine } from '@app/store'
+import type { PlayerState } from '@engine/state'
 import { optionsOf, settingsOf, type GameOptions } from '@app/options'
 import { useT } from '@app/locale'
 
@@ -16,7 +18,10 @@ export function Lobby() {
   const leave = useGame((s) => s.leave)
   const reconfigure = useGame((s) => s.reconfigure)
   const notice = useGame((s) => s.notice)
-  const { t, render, num, tn } = useT()
+  const log = useGame((s) => s.log)
+  const { t, render, num, tn, locale } = useT()
+  /** Whose seal is open for changing; one at a time. */
+  const [picking, setPicking] = useState<string | null>(null)
 
   const isHost = net === null || state.hostId === net.playerId
   const online = new Set(net?.online ?? [])
@@ -100,10 +105,14 @@ export function Lobby() {
                  * one for everybody but its owner.
                  */
                 const yours = net !== null && p.id === net.playerId
+                // Over the wire a house recolours only itself; round one
+                // device the whole table is in the same hands.
+                const mayPick = net === null || yours
+                const open = picking === p.id
                 return (
                   <li
                     key={p.id}
-                    className="paper-card flex items-center gap-3 rounded-md p-2.5"
+                    className="paper-card flex flex-wrap items-center gap-3 rounded-md p-2.5"
                     style={{
                       // Wider rule and a wash of the house's own ink: the eye
                       // finds it down the left edge without reading a word.
@@ -135,6 +144,21 @@ export function Lobby() {
                       </p>
                       <p className="text-ink-soft truncate text-[11px]">{playerLabel(p)}</p>
                     </div>
+                    {/* The seal itself is the button: the colour you were
+                        dealt, offered for changing where it already is. */}
+                    <button
+                      type="button"
+                      className="smallcaps flex shrink-0 items-center gap-1.5 rounded-full py-1 pr-2.5 pl-1 text-[10px] font-bold text-white disabled:cursor-default"
+                      style={{ background: color.ink }}
+                      disabled={!mayPick}
+                      aria-expanded={mayPick ? open : undefined}
+                      title={mayPick ? t('lobby.color.change') : undefined}
+                      onClick={() => setPicking(open ? null : p.id)}
+                    >
+                      <span className="h-3.5 w-3.5 rounded-full border-2 border-white/80" />
+                      {color.name[locale]}
+                      {mayPick && <span aria-hidden>{open ? '▴' : '▾'}</span>}
+                    </button>
                     {net && (
                       <span
                         className={`h-2.5 w-2.5 shrink-0 rounded-full ${
@@ -142,6 +166,47 @@ export function Lobby() {
                         }`}
                         title={t(here ? 'lobby.present' : 'lobby.absent')}
                       />
+                    )}
+                    {open && (
+                      <div
+                        className="flex w-full flex-wrap gap-2 pt-1"
+                        role="group"
+                        aria-label={t('lobby.color.pick')}
+                      >
+                        {PLAYER_COLORS.map((c, i) => {
+                          const wearer = state.players.find((o) => o.colorIndex === i)
+                          const taken = wearer !== undefined && wearer.id !== p.id
+                          const mine = wearer?.id === p.id
+                          return (
+                            <button
+                              key={c.ink}
+                              type="button"
+                              disabled={taken}
+                              aria-pressed={mine}
+                              aria-label={c.name[locale]}
+                              title={
+                                taken
+                                  ? t('lobby.color.taken', { color: c.name[locale] })
+                                  : c.name[locale]
+                              }
+                              className="shrink-0 rounded-full p-0 transition-transform enabled:hover:scale-110 disabled:opacity-25"
+                              style={{
+                                // Fixed, past the global touch minimum: a seal
+                                // is round, not a pill.
+                                width: 34,
+                                height: 34,
+                                minHeight: 0,
+                                background: c.ink,
+                                boxShadow: mine ? `0 0 0 2px #fbf8ef, 0 0 0 4px ${c.ink}` : undefined,
+                              }}
+                              onClick={() => {
+                                if (!mine) dispatch({ type: 'chooseColor', colorIndex: i, by: p.id })
+                                setPicking(null)
+                              }}
+                            />
+                          )
+                        })}
+                      </div>
                     )}
                   </li>
                 )
@@ -171,6 +236,19 @@ export function Lobby() {
             <p className="text-ink-faint mt-3 text-[11px] leading-snug italic">
               {t('lobby.lostSeatNote')}
             </p>
+          )}
+
+          {/* Talk while the table fills: the same telegrams the paper carries
+              once the ships are out, so nothing said here is lost at the
+              start. Only over the wire — at one device everybody is in the
+              same room already. */}
+          {net && (
+            <QuayChat
+              lines={log.filter((l) => l.kind === 'telegramm')}
+              players={state.players}
+              seated={state.players.some((p) => p.id === net.playerId)}
+              onSend={(text) => dispatch({ type: 'telegramm', text })}
+            />
           )}
 
           <p className="text-ink-faint mt-4 text-[11px]">
@@ -267,6 +345,54 @@ export function Lobby() {
         </div>
       </div>
     </div>
+  )
+}
+
+function QuayChat({
+  lines,
+  players,
+  seated,
+  onSend,
+}: {
+  lines: readonly LogLine[]
+  players: readonly PlayerState[]
+  seated: boolean
+  onSend: (text: string) => void
+}) {
+  const { t } = useT()
+  const box = useRef<HTMLDivElement>(null)
+  // Keep the newest line in view as the talk runs on — the box scrolls, never
+  // the page around it.
+  useEffect(() => {
+    if (box.current) box.current.scrollTop = box.current.scrollHeight
+  }, [lines.length])
+
+  return (
+    <section className="mt-6">
+      <h2 className="smallcaps text-ink-soft mb-2 text-[11px]">{t('lobby.chat')}</h2>
+      <div
+        ref={box}
+        className="paper-card mb-2 max-h-56 space-y-1 overflow-y-auto rounded-md px-3 py-2"
+      >
+        {lines.length === 0 ? (
+          <p className="text-ink-faint text-[12px] italic">{t('lobby.chat.empty')}</p>
+        ) : (
+          lines.map((line) => {
+            const from = players.find((p) => p.id === line.cause)
+            const ink = from ? PLAYER_COLORS[from.colorIndex % PLAYER_COLORS.length]!.ink : undefined
+            return (
+              <p key={line.id} className="teletype text-[13px] leading-snug break-words">
+                <span className="font-bold" style={{ color: ink }}>
+                  {from?.name ?? '?'}:
+                </span>{' '}
+                {line.text}
+              </p>
+            )
+          })
+        )}
+      </div>
+      {seated && <TelegramForm onSend={onSend} />}
+    </section>
   )
 }
 

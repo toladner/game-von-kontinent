@@ -638,6 +638,9 @@ function describe(
     // das Blatt setzt den Namen in der Farbe seines Hauses davor.
     case 'telegramm':
       return line(event.text, 'wichtig')
+    // The register shows the new seal; the paper has no need to.
+    case 'colorChosen':
+      return null
     // A market that says nothing is not news. The strip already reads ±0 %
     // and the Saison sheet says it in full; a line in the paper for every
     // quiet turn buried the turns where something actually happened.

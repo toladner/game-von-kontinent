@@ -241,6 +241,14 @@ export const REJECT = {
     de: 'Verkaufszwang: mindestens eine Warengattung, die dieser Hafen nicht führt, muß abgesetzt werden.',
     en: 'Forced sale: at least one class of goods this harbour does not itself export must be sold here.',
   },
+  'reject.colorTaken': {
+    de: 'Diese Farbe führt schon ein anderes Haus.',
+    en: 'Another house already flies that colour.',
+  },
+  'reject.colorAfterStart': {
+    de: 'Die Farben stehen fest, sobald die Schiffe ausgelaufen sind.',
+    en: 'Colours are fixed once the ships have sailed.',
+  },
   'reject.nameTaken': {
     de: 'Dieser Kaufmann ist bereits eingetragen.',
     en: 'That merchant is already on the register.',

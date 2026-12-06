@@ -2326,3 +2326,33 @@ describe('edition 3: the same weather everywhere', () => {
     expect(s.deck.every((id) => two.has(id))).toBe(true)
   })
 })
+
+describe('choosing a colour ashore', () => {
+  const lobby = () =>
+    replay(ctx, createGame(ctx, { seed: 'farben' }), [
+      { type: 'join', playerId: 'a', name: 'Ada' },
+      { type: 'join', playerId: 'b', name: 'Bo' },
+    ])
+
+  it('deals colours in join order by default', () => {
+    expect(lobby().players.map((p) => p.colorIndex)).toEqual([0, 1])
+  })
+
+  it('trades a seal for a free one, and the next arrival takes the first gap', () => {
+    const s = replay(ctx, lobby(), [
+      { type: 'chooseColor', colorIndex: 6, by: 'a' },
+      { type: 'join', playerId: 'c', name: 'Cy' },
+    ])
+    expect(s.players.map((p) => p.colorIndex)).toEqual([6, 1, 0])
+  })
+
+  it('refuses a colour another house wears, and any change once sailed', () => {
+    const taken = applyAction(ctx, lobby(), { type: 'chooseColor', colorIndex: 1, by: 'a' })
+    expect(taken.state.players[0]!.colorIndex).toBe(0)
+    expect(taken.events.some((e) => e.type === 'rejected')).toBe(true)
+
+    const sailed = replay(ctx, lobby(), [{ type: 'start' }])
+    const late = applyAction(ctx, sailed, { type: 'chooseColor', colorIndex: 5, by: 'a' })
+    expect(late.state.players[0]!.colorIndex).toBe(0)
+  })
+})

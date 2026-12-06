@@ -1110,6 +1110,7 @@ export function applyAction(
   // belong to whoever is currently at the table.
   if (action.type === 'join') return applyJoin(ctx, state, action)
   if (action.type === 'start') return applyStart(state)
+  if (action.type === 'chooseColor') return applyChooseColor(state, action)
   // Not a move within the game but a change to the game the moves are in, so
   // it stands with join and start rather than under the turn order.
   if (action.type === 'adoptRules') return applyAdoptRules(ctx, state, action)
@@ -2219,7 +2220,9 @@ function applyJoin(
     id: action.playerId,
     name,
     persona: makePersona(name, ctx.pack.id, action.gender),
-    colorIndex: state.players.length,
+    // The first seal nobody wears. With nobody having chosen, that is the
+    // join order, exactly as before choosing existed.
+    colorIndex: freeColor(state),
     cash: draft.config.startingCapital,
     fleet: [firstShip],
     aboard: firstShip.id,
@@ -2294,6 +2297,35 @@ function applyTelegramm(
 
   // The state is untouched: this is the one action that only says something.
   return { state, events: [{ type: 'telegramm', playerId: sender.id, text }] }
+}
+
+function freeColor(state: GameState): number {
+  const worn = new Set(state.players.map((p) => p.colorIndex))
+  let i = 0
+  while (worn.has(i)) i++
+  return i
+}
+
+/** Trading one's seal for a free one, while the table is still ashore. */
+function applyChooseColor(
+  state: GameState,
+  action: Extract<GameAction, { type: 'chooseColor' }>,
+): ActionResult {
+  if (state.phase !== 'lobby') return reject(state, 'reject.colorAfterStart')
+  const index = state.players.findIndex((p) => p.id === action.by)
+  if (index < 0) return reject(state, 'reject.onlyAtTableMayWire')
+  const colorIndex = Math.trunc(action.colorIndex)
+  if (colorIndex < 0 || colorIndex >= MAX_PLAYERS) return reject(state, 'reject.colorTaken')
+  if (state.players[index]!.colorIndex === colorIndex) return { state, events: [] }
+  if (state.players.some((p) => p.colorIndex === colorIndex)) {
+    return reject(state, 'reject.colorTaken')
+  }
+  const draft = draftOf(state)
+  patchPlayer(draft, index, { colorIndex })
+  return {
+    state: draft as GameState,
+    events: [{ type: 'colorChosen', playerId: action.by!, colorIndex }],
+  }
 }
 
 function applyStart(state: GameState): ActionResult {
