@@ -17,12 +17,30 @@
  * another app gets one notice rather than two.
  */
 
-export type NotifyState = 'unsupported' | 'default' | 'granted' | 'denied'
+export type NotifyState = 'unsupported' | 'install' | 'default' | 'granted' | 'denied'
 
-/** Whether this browser can show a notification at all, and whether it may. */
+/**
+ * Whether this browser can show a notification at all, and whether it may.
+ *
+ * "install" is an iPhone or iPad in a browser tab: Apple lets a web page
+ * notify only once it has been added to the Home Screen and opened from
+ * there, and until then hides `Notification` altogether.
+ */
 export function notifyState(): NotifyState {
-  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported'
+  if (typeof window === 'undefined') return 'unsupported'
+  if (!('Notification' in window)) return appleOutsideTheApp() ? 'install' : 'unsupported'
   return Notification.permission as NotifyState
+}
+
+function appleOutsideTheApp(): boolean {
+  const apple =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    // iPadOS asks for desktop pages and calls itself a Mac — one with a screen to touch.
+    (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1)
+  const installed =
+    (navigator as { standalone?: boolean }).standalone === true ||
+    window.matchMedia?.('(display-mode: standalone)').matches === true
+  return apple && !installed
 }
 
 /**
@@ -33,7 +51,8 @@ export function notifyState(): NotifyState {
  * only sees `false` cannot tell them apart.
  */
 export async function askToNotify(): Promise<NotifyState> {
-  if (notifyState() === 'unsupported') return 'unsupported'
+  const now = notifyState()
+  if (now === 'unsupported' || now === 'install') return now
   if (Notification.permission !== 'default') return Notification.permission as NotifyState
   try {
     return (await Notification.requestPermission()) as NotifyState

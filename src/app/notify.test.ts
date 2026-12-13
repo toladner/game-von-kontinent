@@ -34,6 +34,15 @@ describe('whether the ship may speak', () => {
     expect(notifyState()).toBe('granted')
   })
 
+  it('sends an iPhone in a browser tab to the Home Screen rather than saying nothing', () => {
+    // Safari hides Notification from a page until it is installed, so the
+    // card used to vanish there without a word of why.
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
+    )
+    expect(notifyState()).toBe('install')
+  })
+
   it('does not ask again once an answer has been given', async () => {
     const asked = vi.fn(async () => 'granted')
     withNotification('denied', asked)

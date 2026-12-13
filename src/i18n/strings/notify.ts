@@ -49,6 +49,14 @@ export const NOTIFY = {
     de: 'Ihr Browser hat Meldungen für diese Seite gesperrt. Das läßt sich nur in den Einstellungen des Browsers wieder ändern.',
     en: 'Your browser has blocked notifications for this site. That can only be undone in the browser’s own settings.',
   },
+  'notify.install': {
+    de: 'Meldungen gibt es nur in der App',
+    en: 'Notifications need the app',
+  },
+  'notify.installHow': {
+    de: 'Auf iPhone und iPad dürfen nur installierte Seiten melden: auf Teilen tippen, dann „Zum Home-Bildschirm“, und das Spiel von dort öffnen.',
+    en: 'On iPhone and iPad only installed pages may notify: tap Share, then “Add to Home Screen”, and open the game from there.',
+  },
   'notify.why': {
     de: 'Eine Fahrt dauert echte Stunden. Mit Meldungen können Sie das Gerät weglegen und erfahren trotzdem, wenn der Hafen erreicht ist.',
     en: 'A voyage takes real hours. With notifications you can put the device down and still hear when the harbour is reached.',
