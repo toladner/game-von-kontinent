@@ -8,8 +8,8 @@ import { useSyncExternalStore } from 'react'
  * merchant a ship has made port. Every browser installs differently: Chrome
  * and Edge hand the page a prompt to raise itself, Safari wants the merchant
  * to go through the Share menu or the Dock, and some cannot install at all.
- * So the way is worked out per device, and nothing is said where there is
- * no way.
+ * So the way is worked out per device, and where there is none, that is
+ * said too — so nobody goes looking for a menu entry that is not there.
  */
 
 export type InstallWay =
@@ -23,7 +23,14 @@ export type InstallWay =
   | 'mac'
   /** Android without a prompt to hand: the browser's own menu. */
   | 'android'
-  /** No way we know of. */
+  /**
+   * Chrome or Edge on a desktop that has not made its offer — it makes it
+   * once a page load, and not again after being turned down — so the menu.
+   */
+  | 'menu'
+  /** A browser that cannot install a web app, Firefox on a desktop among them. */
+  | 'unsupported'
+  /** Not yet known: no browser to ask. */
   | 'none'
 
 interface InstallPrompt extends Event {
@@ -86,7 +93,8 @@ export function installWay(): InstallWay {
   if (ua.includes('Macintosh') && ua.includes('Safari/') && !/Chrome|Chromium|Edg|Firefox/.test(ua)) {
     return 'mac'
   }
-  return 'none'
+  if (/Chrome|Chromium|Edg/.test(ua)) return 'menu'
+  return 'unsupported'
 }
 
 /** Raise the browser's own install dialog. */

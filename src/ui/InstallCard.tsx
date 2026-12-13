@@ -4,8 +4,8 @@ import { isApple, promptInstall, useInstallWay } from '@app/install'
 /**
  * How to put the game on this device as an app, told the way this device
  * does it: a button where the browser offers one, the menu to look in where
- * it does not, and nothing at all where it cannot be done or already has
- * been.
+ * it does not, a plain word where this browser cannot do it, and nothing
+ * once it has been done.
  */
 export function InstallCard() {
   const { t } = useT()
@@ -24,7 +24,17 @@ export function InstallCard() {
         </p>
         {way !== 'prompt' && (
           <p className="text-ink-soft mt-1.5 text-[12px] leading-snug font-semibold">
-            {t(way === 'ios' ? 'install.ios' : way === 'mac' ? 'install.mac' : 'install.android')}
+            {t(
+              way === 'ios'
+                ? 'install.ios'
+                : way === 'mac'
+                  ? 'install.mac'
+                  : way === 'android'
+                    ? 'install.android'
+                    : way === 'menu'
+                      ? 'install.menu'
+                      : 'install.unsupported',
+            )}
           </p>
         )}
       </div>

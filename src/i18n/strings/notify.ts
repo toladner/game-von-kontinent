@@ -67,6 +67,14 @@ export const NOTIFY = {
     de: 'In Safari: Ablage → „Zum Dock hinzufügen“.',
     en: 'In Safari: File → “Add to Dock”.',
   },
+  'install.menu': {
+    de: 'Im Menü des Browsers „App installieren“ wählen, oder auf das Symbol rechts in der Adresszeile klicken.',
+    en: 'Choose “Install” in the browser menu, or click the icon at the right of the address bar.',
+  },
+  'install.unsupported': {
+    de: 'Dieser Browser kann das Spiel nicht als App installieren. Öffnen Sie die Seite in einem anderen Browser — Chrome, Edge oder Safari können es — und setzen Sie sich dort mit demselben Code wieder an den Tisch.',
+    en: 'This browser cannot install the game as an app. Open the page in another browser — Chrome, Edge or Safari can — and sit back down at the table there with the same code.',
+  },
   'install.android': {
     de: 'Im Menü des Browsers (⋮) „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.',
     en: 'In the browser menu (⋮), choose “Install app” or “Add to Home screen”.',

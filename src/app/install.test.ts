@@ -21,9 +21,12 @@ describe('putting the game on the device', () => {
     expect(installWay()).toBe('mac')
     as('Mozilla/5.0 (Android 15; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0')
     expect(installWay()).toBe('android')
-    // Firefox on a desktop cannot install a web app at all: nothing is said.
+    // Firefox on a desktop cannot install a web app at all, and says so.
     as('Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0')
-    expect(installWay()).toBe('none')
+    expect(installWay()).toBe('unsupported')
+    // Chrome that has not made its offer this time: the menu still can.
+    as('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/138.0.0.0 Safari/537.36')
+    expect(installWay()).toBe('menu')
   })
 
   it('offers the browser’s own dialog once it has one, and only once', async () => {
