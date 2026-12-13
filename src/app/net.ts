@@ -292,6 +292,13 @@ export async function tableInfo(code: string): Promise<TableLookup> {
 const BEAT_MS = 25_000
 /** How long a line may stay silent after being asked before it counts as dead. */
 const ANSWER_MS = 5_000
+/**
+ * How long a new line may take to open. A socket begun just as a phone put
+ * the app away can hang half-open long after it comes back, reading as
+ * connecting for minutes — and nothing else ever retries a line that is
+ * still trying.
+ */
+const OPEN_MS = 8_000
 
 export class Session {
   private socket: WebSocket | null = null
@@ -302,6 +309,8 @@ export class Session {
   /** Messages heard so far: a count, so two in the same millisecond still differ. */
   private heard = 0
   private watching = false
+  /** When the app was last put away; null while it is on screen. */
+  private hiddenAt: number | null = null
 
   constructor(
     readonly code: string,
@@ -403,6 +412,16 @@ export class Session {
     }
     socket.addEventListener('close', dropped)
     socket.addEventListener('error', dropped)
+    const opening = setTimeout(() => {
+      if (!current() || socket.readyState === WebSocket.OPEN) return
+      dropped()
+      try {
+        socket.close()
+      } catch {
+        // Nothing to close.
+      }
+    }, OPEN_MS)
+    socket.addEventListener('open', () => clearTimeout(opening))
     this.watch()
   }
 
@@ -410,9 +429,15 @@ export class Session {
    * A line can die without saying so. A phone put in a pocket, or moved from
    * the wifi to the mobile network, keeps a socket that reads as open and
    * never hears another word — so a ship could make port on the server and
-   * sail on for ever on the screen. The line is asked now and then, and every
-   * time the app comes back into view, and one that does not answer is laid
-   * again; the `welcome` that follows brings back everything missed.
+   * sail on for ever on the screen. The line is asked now and then, and one
+   * that does not answer is laid again; the `welcome` that follows brings
+   * back everything missed.
+   *
+   * Coming back into view after more than a moment away, the line is laid
+   * afresh without asking: an installed app left in the background had its
+   * timers frozen with it, so the old line may be dead, half-open or waiting
+   * out a long back-off, and the screen showed the hour it was put away
+   * until the merchant closed the app and opened it again.
    */
   private watch(): void {
     if (this.watching) return
@@ -421,7 +446,11 @@ export class Session {
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.onVisible)
     }
-    if (typeof window !== 'undefined') window.addEventListener('online', this.onOnline)
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', this.onOnline)
+      // Restored from the back-forward cache, sockets and all closed.
+      window.addEventListener('pageshow', this.onShow)
+    }
   }
 
   private unwatch(): void {
@@ -431,14 +460,46 @@ export class Session {
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', this.onVisible)
     }
-    if (typeof window !== 'undefined') window.removeEventListener('online', this.onOnline)
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', this.onOnline)
+      window.removeEventListener('pageshow', this.onShow)
+    }
   }
 
   private readonly onVisible = () => {
-    if (document.visibilityState === 'visible') this.probe()
+    if (document.visibilityState !== 'visible') {
+      this.hiddenAt ??= Date.now()
+      return
+    }
+    const away = this.hiddenAt === null ? 0 : Date.now() - this.hiddenAt
+    this.hiddenAt = null
+    this.revive(away > BEAT_MS)
   }
 
-  private readonly onOnline = () => this.probe()
+  private readonly onShow = (event: PageTransitionEvent) => this.revive(event.persisted)
+
+  private readonly onOnline = () => this.revive(false)
+
+  /**
+   * Make sure there is a live line: lay a fresh one if asked to, or if the
+   * current one is not open — retrying at once rather than at the end of a
+   * back-off that ran while nobody was looking — and otherwise ask it.
+   */
+  private revive(fresh: boolean): void {
+    if (this.closedByUs) return
+    const socket = this.socket
+    if (!fresh && !this.timer && socket?.readyState === WebSocket.OPEN) {
+      this.probe()
+      return
+    }
+    this.retry = 0
+    this.connect()
+    try {
+      socket?.close()
+    } catch {
+      // Nothing to close.
+    }
+  }
 
   private probe(): void {
     const socket = this.socket

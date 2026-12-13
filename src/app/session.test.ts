@@ -61,6 +61,28 @@ describe('coming back to a table', () => {
     expect(useGame.getState().net?.code).toBe('WZUH')
   })
 
+  it('tries again when a line hangs half-open instead of opening', () => {
+    // Begun just as the phone put the app away, a socket can read as
+    // connecting for minutes; nothing else retries a line still trying.
+    let made = 0
+    class HangingSocket extends DeadSocket {
+      constructor() {
+        super()
+        made++
+      }
+    }
+    ;(globalThis as { WebSocket: unknown }).WebSocket = HangingSocket
+    vi.useFakeTimers()
+    try {
+      useGame.getState().join('WZUH', 'Tobias')
+      expect(made).toBe(1)
+      vi.advanceTimersByTime(10_000)
+      expect(made).toBe(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('goes to the title page when no table is remembered', () => {
     expect(useGame.getState().restore()).toBe(false)
     expect(useGame.getState().net).toBeNull()
@@ -274,6 +296,46 @@ describe('a table that will not have us', () => {
       expect(TalkingSocket.made - before).toBe(1)
       expect(socket.closed).toBe(true)
     } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('lays a new line at once on coming back after a while away', async () => {
+    // The installed app left in the background: its timers froze with it,
+    // and the old line may be dead without anything having noticed.
+    const socket = await asking()
+    vi.useFakeTimers()
+    const seen = vi.spyOn(document, 'visibilityState', 'get')
+    try {
+      const before = TalkingSocket.made
+      seen.mockReturnValue('hidden')
+      document.dispatchEvent(new Event('visibilitychange'))
+      vi.advanceTimersByTime(60_000)
+      seen.mockReturnValue('visible')
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(TalkingSocket.made - before).toBe(1)
+      expect(socket.closed).toBe(true)
+    } finally {
+      seen.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
+  it('only asks the line after a glance away', async () => {
+    const socket = await asking()
+    vi.useFakeTimers()
+    const seen = vi.spyOn(document, 'visibilityState', 'get')
+    try {
+      const before = TalkingSocket.made
+      seen.mockReturnValue('hidden')
+      document.dispatchEvent(new Event('visibilitychange'))
+      vi.advanceTimersByTime(3_000)
+      seen.mockReturnValue('visible')
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(socket.sent.some((s) => JSON.parse(s).t === 'ping')).toBe(true)
+      expect(TalkingSocket.made - before).toBe(0)
+    } finally {
+      seen.mockRestore()
       vi.useRealTimers()
     }
   })
