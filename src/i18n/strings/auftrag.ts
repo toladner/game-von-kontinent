@@ -39,6 +39,7 @@ export const AUFTRAG = {
     en: 'Any lot of the good may be delivered: sold or lost, a replacement from anywhere will do. Damaged, it costs a quarter of the premium. Declining costs nothing; accept and fail to deliver, and you pay the penalty — and for the free lot, if it is no longer aboard.',
   },
   'auftrag.offer.accept': { de: 'Annehmen', en: 'Accept' },
+  'auftrag.offer.showMap': { de: '{port} auf der Karte zeigen', en: 'Show {port} on the map' },
   'auftrag.offer.decline': { de: 'Ablehnen', en: 'Decline' },
 
   // --- The hand-over ----------------------------------------------------------

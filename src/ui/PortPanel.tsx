@@ -277,6 +277,7 @@ export function PortSheet({
           {...page}
           onAccept={onAcceptAuftrag}
           onDecline={onDeclineAuftrag}
+          onShowOnMap={onLookAt}
         />
       )
     }

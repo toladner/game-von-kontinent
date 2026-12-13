@@ -148,6 +148,7 @@ export function AuftragOfferSheet({
   accent,
   onAccept,
   onDecline,
+  onShowOnMap,
 }: {
   ctx: EngineContext
   state: GameState
@@ -160,6 +161,8 @@ export function AuftragOfferSheet({
   accent?: string
   onAccept: () => void
   onDecline: () => void
+  /** Slide the sheet aside and find the destination on the plan. */
+  onShowOnMap?: (portId: string) => void
 }) {
   const { t, num, locale } = useT()
   const good = goodOf(ctx, auftrag.goodId)
@@ -205,6 +208,16 @@ export function AuftragOfferSheet({
         <div className="mt-3 w-full max-w-sm">
           <AuftragSlip ctx={ctx} state={state} player={player} auftrag={auftrag} />
         </div>
+        {/* How far is far: a name alone says little to somebody who has not
+            sailed there yet. */}
+        {onShowOnMap && (
+          <button
+            className="btn btn-sm mt-2.5 w-full max-w-sm text-[14px]"
+            onClick={() => onShowOnMap(auftrag.to)}
+          >
+            {t('auftrag.offer.showMap', { port: named(to)[locale] })}
+          </button>
+        )}
         <p className="text-ink-faint mx-auto mt-2.5 max-w-sm text-[12px] leading-snug">
           {t('auftrag.offer.terms')}
         </p>
