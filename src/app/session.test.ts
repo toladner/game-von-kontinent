@@ -525,6 +525,6 @@ describe('a freight order at one device', () => {
 
     useGame.getState().dispatch({ type: 'acceptAuftrag' })
     expect(useGame.getState().notice).toBeNull()
-    expect(useGame.getState().truth!.players[0]!.auftrag?.status).toBe('angenommen')
+    expect(useGame.getState().truth!.players[0]!.auftraege?.[0]?.status).toBe('angenommen')
   })
 })

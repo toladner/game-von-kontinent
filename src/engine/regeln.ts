@@ -53,8 +53,12 @@
  *     long way round or not at all, because the planner would not sail the
  *     same water twice. Now he runs on to the next harbour, puts about there
  *     and comes back. Turning on the spot at sea stays barred.
+ * 7 — orders in the plural. A house may hold as many freight orders as its
+ *     hold will carry lots for, where it used to be offered nothing while it
+ *     had one; and the open board may have two notices up at once, never in
+ *     the same harbour.
  */
-export const REGELSTAND = 6
+export const REGELSTAND = 7
 
 /**
  * The most any one lot stands to suffer in a single gale, in a hundred,
@@ -95,6 +99,13 @@ export interface Regeln {
    * the same mark twice.
    */
   readonly turnInPort: boolean
+  /**
+   * Whether a house may hold more than one freight order at a time. False is
+   * the old way: a house under contract is offered nothing until it is done.
+   */
+  readonly manyOrders: boolean
+  /** How many notices the open board may have up at once. */
+  readonly openBoardSize: number
 }
 
 /**
@@ -108,6 +119,7 @@ export function regelnFuer(regeln: number): Regeln {
   // at sea meets about one gale in twenty hours. Twelve lots through a night
   // then lose about two, where they used to lose a fifth of one; two or three
   // lots ride it out better than they did.
+  if (regeln >= 7) return { ...regelnFuer(6), regeln: 7, manyOrders: true, openBoardSize: 2 }
   if (regeln >= 6) return { ...regelnFuer(5), regeln: 6, turnInPort: true }
   if (regeln >= 5) return { ...regelnFuer(2), regeln: 5, loadRiskPercentPerLot: 3 }
   if (regeln >= 4) return { ...regelnFuer(2), regeln: 4 }
@@ -122,6 +134,8 @@ export function regelnFuer(regeln: number): Regeln {
       weatherCatchPercent: 40,
       loadRiskPercentPerLot: 0,
       turnInPort: false,
+      manyOrders: false,
+      openBoardSize: 1,
     }
   }
   return {
@@ -130,6 +144,8 @@ export function regelnFuer(regeln: number): Regeln {
     weatherCatchPercent: 100,
     loadRiskPercentPerLot: 0,
     turnInPort: false,
+    manyOrders: false,
+    openBoardSize: 1,
   }
 }
 
@@ -140,4 +156,6 @@ export const AKTUELLE_REGELN: Regeln = {
   weatherCatchPercent: regelnFuer(REGELSTAND).weatherCatchPercent,
   loadRiskPercentPerLot: regelnFuer(REGELSTAND).loadRiskPercentPerLot,
   turnInPort: regelnFuer(REGELSTAND).turnInPort,
+  manyOrders: regelnFuer(REGELSTAND).manyOrders,
+  openBoardSize: regelnFuer(REGELSTAND).openBoardSize,
 }

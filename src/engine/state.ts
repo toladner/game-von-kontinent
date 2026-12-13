@@ -145,10 +145,12 @@ export interface PlayerState {
   /** Only meaningful under Sicht "realistisch". */
   readonly knowledge: PlayerKnowledge
   /**
-   * A freight order on offer to this house, or taken up by it. One at a
-   * time. Absent on every table that does not play with them.
+   * The freight order a shipper on this quay is offering the house, while
+   * it lies here. Absent on every table that does not play with them.
    */
   readonly auftrag?: Frachtauftrag | null
+  /** The orders the house has taken up and not yet delivered or lost. */
+  readonly auftraege?: readonly Frachtauftrag[]
 }
 
 /**
@@ -416,8 +418,11 @@ export interface GameState {
   readonly marketSettled: readonly string[]
   /** Birds currently in the air. Empty unless Sicht is "realistisch". */
   readonly pigeons: readonly Pigeon[]
-  /** Edition 4: the one order on the open board, if one is chalked up. */
-  readonly offenerAuftrag?: OffenerAuftrag | null
+  /**
+   * Edition 4: the orders chalked up on the open board. One at most before
+   * edition 7, two since.
+   */
+  readonly offeneAuftraege?: readonly OffenerAuftrag[]
   /** The last hour of the season the open board was rolled for. */
   readonly offenGewuerfelt?: number
   readonly seq: number

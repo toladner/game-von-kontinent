@@ -24,7 +24,9 @@ import {
   auftragPenalty,
   DAMAGED_PREMIUM_RATE,
   lotForAuftrag,
+  openBoard,
   openBoardRoll,
+  takenAuftraege,
 } from './auftraege'
 import { isPort } from './mapbuild'
 import { rollDie } from './rng'
@@ -1246,6 +1248,8 @@ export function applyAction(
     case 'acceptAuftrag': {
       const auftrag = player.auftrag
       if (!auftrag || auftrag.status !== 'angeboten') return reject(state, 'reject.noAuftrag')
+      const taken = player.auftraege ?? []
+      if (!draft.config.manyOrders && taken.length > 0) return reject(state, 'reject.noAuftrag')
       const ship = flagship(player)
       if (atSea(draft as GameState, ship) || portAt(ctx, ship.nodeId) !== auftrag.from) {
         return reject(state, 'reject.noAuftrag')
@@ -1261,11 +1265,11 @@ export function applyAction(
       }
       // Off the open board only while it is still up: another house lying
       // in the same harbour may have said yes first.
-      if (auftrag.offen && draft.offenerAuftrag?.id !== auftrag.id) {
+      if (auftrag.offen && !openBoard(draft as GameState).some((o) => o.id === auftrag.id)) {
         return reject(state, 'reject.auftragTaken')
       }
       if (auftrag.offen) {
-        draft.offenerAuftrag = null
+        draft.offeneAuftraege = openBoard(draft as GameState).filter((o) => o.id !== auftrag.id)
         for (let i = 0; i < draft.players.length; i++) {
           const other = draft.players[i]!.auftrag
           if (i !== index && other?.id === auftrag.id) patchPlayer(draft, i, { auftrag: null })
@@ -1276,7 +1280,10 @@ export function applyAction(
       // harbour sells a house, either: taking an order up should never mean
       // giving up the trade one came in for.
       draft.bankStock[auftrag.goodId] = (draft.bankStock[auftrag.goodId] ?? 0) - 1
-      patchPlayer(draft, index, { auftrag: { ...auftrag, status: 'angenommen' } })
+      patchPlayer(draft, index, {
+        auftrag: null,
+        auftraege: [...taken, { ...auftrag, status: 'angenommen' }],
+      })
       patchVehicle(draft, index, ship.id, {
         cargo: [
           ...ship.cargo,
@@ -1304,26 +1311,39 @@ export function applyAction(
     }
 
     case 'declineAuftrag': {
-      // Turning an offer down and giving up an order taken cost the same:
-      // nothing. The lot stays aboard to be sold like any other, and the
-      // house is free for the next shipper who asks.
       // Turning an offer down is free. Giving up an order taken is not
       // keeping it, and is charged as such — otherwise every order about to
       // run out would be given up a minute before.
-      const held = player.auftrag
+      const taken = player.auftraege ?? []
+      const offer = player.auftrag ?? null
+      const held =
+        action.id === undefined
+          ? (offer ?? takenAuftraege(player)[0])
+          : offer?.id === action.id
+            ? offer
+            : taken.find((a) => a.id === action.id)
       if (!held) return reject(state, 'reject.noAuftrag')
-      patchPlayer(draft, index, { auftrag: null })
-      if (held.status === 'angenommen') failAuftrag(ctx, draft, index, held, true, events)
+      if (held === offer) {
+        patchPlayer(draft, index, { auftrag: null })
+      } else {
+        patchPlayer(draft, index, { auftraege: taken.filter((a) => a !== held) })
+        failAuftrag(ctx, draft, index, held, true, events)
+      }
       break
     }
 
     case 'deliverAuftrag': {
-      const auftrag = player.auftrag
-      if (!auftrag || auftrag.status !== 'angenommen') return reject(state, 'reject.noAuftrag')
       const ship = flagship(player)
-      if (atSea(draft as GameState, ship) || portAt(ctx, ship.nodeId) !== auftrag.to) {
-        return reject(state, 'reject.auftragElsewhere')
-      }
+      const here = atSea(draft as GameState, ship) ? null : portAt(ctx, ship.nodeId)
+      const taken = player.auftraege ?? []
+      // Named, or else the one bound here — the button on the consignee's
+      // page says which.
+      const auftrag =
+        action.id === undefined
+          ? (taken.find((a) => a.to === here) ?? taken[0])
+          : taken.find((a) => a.id === action.id)
+      if (!auftrag) return reject(state, 'reject.noAuftrag')
+      if (here !== auftrag.to) return reject(state, 'reject.auftragElsewhere')
       const item = lotForAuftrag(ship.cargo, auftrag)
       if (!item) return reject(state, 'reject.auftragNoLot')
 
@@ -1333,7 +1353,10 @@ export function applyAction(
         ? Math.round((auftrag.premium * DAMAGED_PREMIUM_RATE) / 1000) * 1000
         : auftrag.premium
       draft.bankStock[item.goodId] = (draft.bankStock[item.goodId] ?? 0) + 1
-      patchPlayer(draft, index, { cash: player.cash + price + premium, auftrag: null })
+      patchPlayer(draft, index, {
+        cash: player.cash + price + premium,
+        auftraege: taken.filter((a) => a !== auftrag),
+      })
       patchVehicle(draft, index, ship.id, {
         cargo: ship.cargo.filter((c) => c.uid !== item.uid),
       })
@@ -1720,29 +1743,32 @@ function applyTick(ctx: EngineContext, state: GameState, at: number): ActionResu
  * wait for the merchant to come ashore.
  */
 function lapseAuftraege(ctx: EngineContext, draft: Draft, events: GameEvent[]): void {
-  // The open board's notice comes down when nobody has come for it.
-  const open = draft.offenerAuftrag
-  if (open && draft.now >= open.expiresAt) {
-    draft.offenerAuftrag = null
-    events.push({ type: 'auftragZurueckgezogen', from: open.from, to: open.to, goodId: open.goodId })
+  // A notice on the open board comes down when nobody has come for it.
+  const board = openBoard(draft as GameState)
+  const expired = board.filter((o) => draft.now >= o.expiresAt)
+  if (expired.length > 0) {
+    draft.offeneAuftraege = board.filter((o) => !expired.includes(o))
+    for (const open of expired) {
+      events.push({ type: 'auftragZurueckgezogen', from: open.from, to: open.to, goodId: open.goodId })
+    }
   }
   for (let i = 0; i < draft.players.length; i++) {
     const player = draft.players[i]!
-    const auftrag = player.auftrag
-    if (!auftrag) continue
     const ship = flagship(player)
     const sailing = atSea(draft as GameState, ship)
-    if (auftrag.status === 'angeboten') {
+    const offer = player.auftrag
+    if (offer) {
       // An offer off the open board is only good while the notice is up.
-      const gone = auftrag.offen === true && draft.offenerAuftrag?.id !== auftrag.id
+      const gone =
+        offer.offen === true && !openBoard(draft as GameState).some((o) => o.id === offer.id)
       if (sailing || gone) patchPlayer(draft, i, { auftrag: null })
-      continue
     }
-    const there = !sailing && portAt(ctx, ship.nodeId) === auftrag.to
-    if (draft.now > auftrag.deadline && !there) {
-      patchPlayer(draft, i, { auftrag: null })
-      failAuftrag(ctx, draft, i, auftrag, false, events)
-    }
+    const taken = player.auftraege ?? []
+    const here = sailing ? null : portAt(ctx, ship.nodeId)
+    const late = taken.filter((a) => draft.now > a.deadline && a.to !== here)
+    if (late.length === 0) continue
+    patchPlayer(draft, i, { auftraege: taken.filter((a) => !late.includes(a)) })
+    for (const auftrag of late) failAuftrag(ctx, draft, i, auftrag, false, events)
   }
 }
 
@@ -1757,7 +1783,7 @@ function chalkUpOpenOrder(ctx: EngineContext, draft: Draft, events: GameEvent[])
   draft.offenGewuerfelt = hour
   const open = openBoardRoll(ctx, draft as GameState, hour)
   if (!open) return
-  draft.offenerAuftrag = open
+  draft.offeneAuftraege = [...openBoard(draft as GameState), open]
   events.push({
     type: 'auftragAusgeschrieben',
     auftragId: open.id,
@@ -1858,7 +1884,7 @@ function advanceVoyages(ctx: EngineContext, draft: Draft, events: GameEvent[]): 
             if (vehicle.id === flagship(house).id && (house.auftrag || draft.config.auftraege)) {
               const auftrag = auftragOnArrival(ctx, draft as GameState, house, portId)
               patchPlayer(draft, i, { auftrag })
-              if (auftrag && auftrag !== house.auftrag) {
+              if (auftrag && auftrag.id !== house.auftrag?.id) {
                 events.push({
                   type: 'auftragAngeboten',
                   playerId: house.id,
@@ -2154,6 +2180,8 @@ function applyAdoptRules(
     weatherCatchPercent: stand.weatherCatchPercent,
     loadRiskPercentPerLot: stand.loadRiskPercentPerLot,
     turnInPort: stand.turnInPort,
+    manyOrders: stand.manyOrders,
+    openBoardSize: stand.openBoardSize,
   }
   draft.deck = draft.deck.map(swap)
   // The card still standing over the market keeps its place too, so a notice

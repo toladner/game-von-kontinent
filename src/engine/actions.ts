@@ -53,10 +53,16 @@ export type GameAction =
   | { readonly type: 'buy'; readonly goodId: GoodId; readonly by?: string }
   /** Take up the freight order on offer here, and load a lot for it. */
   | { readonly type: 'acceptAuftrag'; readonly by?: string }
-  /** Turn the order on offer down, or give up one taken. Free either way. */
-  | { readonly type: 'declineAuftrag'; readonly by?: string }
-  /** Hand the lot over at the order's destination, and be paid for it. */
-  | { readonly type: 'deliverAuftrag'; readonly by?: string }
+  /**
+   * Turn the order on offer down, which is free, or give up one taken, which
+   * is not. Without an id: the offer, else the order due soonest.
+   */
+  | { readonly type: 'declineAuftrag'; readonly id?: string; readonly by?: string }
+  /**
+   * Hand a lot over at an order's destination, and be paid for it. Without
+   * an id: the order bound for this harbour.
+   */
+  | { readonly type: 'deliverAuftrag'; readonly id?: string; readonly by?: string }
   | { readonly type: 'sell'; readonly uid: string; readonly by?: string }
   | { readonly type: 'endTurn' }
   /**

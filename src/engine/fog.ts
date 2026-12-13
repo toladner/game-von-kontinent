@@ -97,6 +97,7 @@ function projectRival(player: PlayerState, hereNode: string | null): PlayerState
     // order is chalked up on the plan, but here it would say where a ship
     // nobody can see is going.
     auftrag: null,
+    auftraege: [],
   }
 }
 

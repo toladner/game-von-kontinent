@@ -20,6 +20,7 @@ import {
   closureAt,
 } from '@engine/selectors'
 import { exportsAt } from '@engine/market'
+import { takenAuftraege } from '@engine/auftraege'
 import { durationText } from './useNow'
 import { goodOf, portOf } from '@engine/context'
 import type { EngineContext } from '@engine/context'
@@ -121,7 +122,7 @@ export function PortSheet({
   /** Frachtaufträge: absent where nobody here may act on one. */
   onAcceptAuftrag?: () => void
   onDeclineAuftrag?: () => void
-  onDeliverAuftrag?: () => void
+  onDeliverAuftrag?: (id: string) => void
   onLeave: () => void
   /** The gangway is down but nobody has stepped ashore yet. */
   greeting: boolean
@@ -208,11 +209,12 @@ export function PortSheet({
   const laden = flagship(player).cargo.length > 0
   const empty = leavingEmptyHanded(ctx, state, player, portId)
   const [confirmEmpty, setConfirmEmpty] = useState(false)
-  /** A consignee told "not yet": the walk goes on without the hand-over. */
-  const [laterFor, setLaterFor] = useState<string | null>(null)
+  /** Consignees told "not yet": the walk goes on without the hand-over. */
+  const [later, setLater] = useState<readonly string[]>([])
   /** A lot meant for the order, tapped once: the next tap sells it. */
   const [confirmSell, setConfirmSell] = useState<string | null>(null)
-  const auftrag = player.auftrag ?? null
+  const offer = player.auftrag ?? null
+  const inHand = takenAuftraege(player)
   // Buying something takes the warning away again.
   useEffect(() => {
     if (!empty) setConfirmEmpty(false)
@@ -249,37 +251,29 @@ export function PortSheet({
     snap,
     onSnap,
   }
-  if (auftrag && !following) {
-    if (
-      auftrag.status === 'angenommen' &&
-      auftrag.to === portId &&
-      laterFor !== auftrag.id &&
-      onDeliverAuftrag
-    ) {
+  if (!following) {
+    // One consignee at a time, when more than one is waiting here.
+    const due = inHand.find((a) => a.to === portId && !later.includes(a.id))
+    if (due && onDeliverAuftrag) {
       return (
         <AuftragDeliverySheet
           ctx={ctx}
           state={state}
           player={player}
-          auftrag={auftrag}
+          auftrag={due}
           {...page}
-          onDeliver={onDeliverAuftrag}
-          onLater={() => setLaterFor(auftrag.id)}
+          onDeliver={() => onDeliverAuftrag(due.id)}
+          onLater={() => setLater((l) => [...l, due.id])}
         />
       )
     }
-    if (
-      auftrag.status === 'angeboten' &&
-      auftrag.from === portId &&
-      onAcceptAuftrag &&
-      onDeclineAuftrag
-    ) {
+    if (offer && offer.from === portId && onAcceptAuftrag && onDeclineAuftrag) {
       return (
         <AuftragOfferSheet
           ctx={ctx}
           state={state}
           player={player}
-          auftrag={auftrag}
+          auftrag={offer}
           {...page}
           onAccept={onAcceptAuftrag}
           onDecline={onDeclineAuftrag}
@@ -411,7 +405,8 @@ export function PortSheet({
                 // selling it takes a second tap. It may be sold — another can
                 // be bought for the order — but never by accident.
                 const reserved =
-                  auftrag?.status === 'angenommen' && q.item.goodId === auftrag.goodId
+                  inHand.find((a) => a.id === q.item.auftrag) ??
+                  inHand.find((a) => a.goodId === q.item.goodId)
                 const asking = reserved && confirmSell === q.item.uid
                 return (
                   <div key={q.item.uid} className="flex items-start gap-2">
@@ -422,7 +417,7 @@ export function PortSheet({
                             {t('auftrag.sheet.title')}
                           </span>
                           {t('auftrag.sell.reserved', {
-                            port: named(portOf(ctx, auftrag.to))[locale],
+                            port: named(portOf(ctx, reserved.to))[locale],
                           })}
                         </p>
                       )}
@@ -882,7 +877,7 @@ export function PortPreviewSheet({
     >
       <SperrBand closure={closureAt(state, portId)} />
 
-      <OpenNotice ctx={ctx} state={state} portId={portId} viewer={player} />
+      <OpenNotice ctx={ctx} state={state} portId={portId} />
 
       <OrdersBound
         ctx={ctx}

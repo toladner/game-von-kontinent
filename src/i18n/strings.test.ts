@@ -136,6 +136,9 @@ describe('the phrase table', () => {
     'setup.nthNameLabel': 'an ordinal',
     'ui.seatNumber': 'an ordinal',
 
+    // Only ever said of two or more; one order has its own phrase.
+    'auftrag.stripMany': 'never fewer than two',
+
     // A tally in brackets after a heading, which stays plural the way the
     // heading over a column of figures does.
     'lobby.registered': 'a heading with its tally in brackets',

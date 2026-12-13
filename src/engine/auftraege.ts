@@ -27,6 +27,16 @@ import { nextFloat, pick, seedFrom, type RngState } from './rng'
  * device agree on the offer without it being sent anywhere.
  */
 
+/** The orders a house has taken up, soonest due first. */
+export function takenAuftraege(player: PlayerState): readonly Frachtauftrag[] {
+  return [...(player.auftraege ?? [])].sort((a, b) => a.deadline - b.deadline)
+}
+
+/** The notices up on the open board. */
+export function openBoard(state: GameState): readonly OffenerAuftrag[] {
+  return state.offeneAuftraege ?? []
+}
+
 /**
  * The lot an order is delivered with: the shipper's own if it is still
  * sound, else a sound one of the house's, else whichever is left.
@@ -78,13 +88,14 @@ export function auftragPenalty(
 const BAND: readonly [number, number] = [0.6, 0.9]
 
 /**
- * What becomes of a house's order as its ship makes port.
+ * What a shipper on the quay offers a house as its ship makes port.
  *
  * An offer not taken up lapses when the ship sails, so one still standing
- * from the last harbour goes. An order taken up stays. And if the house has
- * none, the quay may have one: decided by a stream of its own, seeded from
- * the game and the port call, so it neither disturbs nor is disturbed by the
- * dice, the weather and the cards.
+ * from the last harbour goes; orders taken up are not touched. Before
+ * edition 7 a house under contract is offered nothing. Otherwise the quay may
+ * have something: decided by a stream of its own, seeded from the game and
+ * the port call, so it neither disturbs nor is disturbed by the dice, the
+ * weather and the cards.
  */
 export function auftragOnArrival(
   ctx: EngineContext,
@@ -92,14 +103,13 @@ export function auftragOnArrival(
   player: PlayerState,
   portId: PortId,
 ): Frachtauftrag | null {
-  const held = player.auftrag ?? null
-  if (held?.status === 'angenommen') return held
+  if (!state.config.manyOrders && (player.auftraege ?? []).length > 0) return null
   if (!state.config.auftraege || state.config.travel !== 'echtzeit') return null
 
   // The open board comes first: it is the order everyone is racing for, and
   // the house that made it here has won the race to be asked.
-  const open = state.offenerAuftrag ?? null
-  if (open && open.from === portId && !closureAt(state, portId)) return offerOf(state, open)
+  const open = openBoard(state).find((o) => o.from === portId)
+  if (open && !closureAt(state, portId)) return offerOf(state, open)
 
   const ship = flagship(player)
   // The home port is call one; the first harbour after it is for finding
@@ -183,9 +193,10 @@ function boundFor(
  * Edition 4: the open board.
  *
  * Now and then a shipper chalks an order up on the quay for whoever gets
- * there first. There is never more than one on the plan at a time, it is
- * rolled for once an hour of the season, and it comes down again if nobody
- * has come for it in a day. Everything it needs comes from the game, on a
+ * there first. There are never more on the plan than the edition allows —
+ * one, and two since edition 7 — never two on one quay; a notice is rolled
+ * for once an hour of the season, and comes down again if nobody has come
+ * for it in a day. Everything it needs comes from the game, on a
  * stream of its own, so every device chalks up the same order at the same
  * hour and the dice are none the wiser.
  */
@@ -198,7 +209,8 @@ export function openBoardRoll(
   state: GameState,
   hour: number,
 ): OffenerAuftrag | null {
-  if (state.offenerAuftrag || state.players.length === 0) return null
+  const board = openBoard(state)
+  if (board.length >= (state.config.openBoardSize ?? 1) || state.players.length === 0) return null
   let rng = seedFrom(`offen:${state.rng.s}:${hour}`)
   const [roll, afterRoll] = nextFloat(rng)
   rng = afterRoll
@@ -212,6 +224,7 @@ export function openBoardRoll(
   const quays = [...ctx.portsById.keys()].filter(
     (p) =>
       !occupied.has(p) &&
+      !board.some((o) => o.from === p) &&
       !closureAt(state, p) &&
       exportsAt(ctx, state, p).some((g) => (state.bankStock[g] ?? 0) > 0),
   )

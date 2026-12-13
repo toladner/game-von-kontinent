@@ -96,10 +96,6 @@ export const AUFTRAG = {
     en: 'A shipper here wants a ship: a lot of *{good}* to *{port}*, premium *{premium}*. The first to tie up is offered it — the deadline starts only then.',
   },
   'auftrag.open.until': { de: 'Aushang bis {when}', en: 'Posted until {when}' },
-  'auftrag.open.yoursAlready': {
-    de: 'Sie haben schon einen Auftrag; einer zur Zeit.',
-    en: 'You already hold an order; one at a time.',
-  },
   'auftrag.offer.open': {
     de: 'Ausgeschrieben für alle — Sie sind als Erste hier.',
     en: 'Open to every house — you are the first here.',
@@ -118,6 +114,10 @@ export const AUFTRAG = {
     en: 'You are bringing a lot of *{good}* — by {when}',
   },
   'auftrag.strip': { de: 'Frachtauftrag, noch {duration}', en: 'Freight order, {duration} left' },
+  'auftrag.stripMany': {
+    de: '{n} Frachtaufträge, der nächste noch {duration}',
+    en: '{n} freight orders, the next with {duration} left',
+  },
 
   // --- The paper ----------------------------------------------------------------
   'log.auftragAngeboten': {

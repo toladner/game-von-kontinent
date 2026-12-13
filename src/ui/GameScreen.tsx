@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
-import { Board } from './Board'
+import { Board, OPEN_NOTICE_INK } from './Board'
 import { PortSheet, MarketReport, PortPreviewSheet } from './PortPanel'
 import { AuftragSheet, SealGlyph, whenText } from './Auftrag'
+import { openBoard, takenAuftraege } from '@engine/auftraege'
 import { KonjunkturSlip } from './Cards'
 import { Portrait, PortraitRing } from './Portrait'
 import { PlayerHUD, useCountUp } from './PlayerHUD'
@@ -111,6 +112,8 @@ export function GameScreen() {
   const [preview, setPreview] = useState<string | null>(null)
   /** Whose Kontor is open: null is one's own. */
   const [shownId, setShownId] = useState<string | null>(null)
+  /** Which of the orders in hand the order sheet is showing. */
+  const [auftragId, setAuftragId] = useState<string | null>(null)
 
   /**
    * A new harbour under the keel, or the wheel in somebody else's hands: the
@@ -210,17 +213,22 @@ export function GameScreen() {
     setSnap('peek')
   }
   const shown = state.players.find((p) => p.id === shownId) ?? player
+  /** The house's own orders, soonest due first, and the one being read. */
+  const inHand = takenAuftraege(player)
+  const shownOrder = inHand.find((a) => a.id === auftragId) ?? inHand[0]
 
   // Every order taken up, chalked on the plan in the colour of its house.
   const orders = useMemo(
     () =>
       state.players.flatMap((p) =>
-        p.auftrag?.status === 'angenommen'
-          ? [{ portId: p.auftrag.to, ink: COLORS[p.colorIndex % COLORS.length]!.ink }]
-          : [],
+        takenAuftraege(p).map((a) => ({
+          portId: a.to,
+          ink: COLORS[p.colorIndex % COLORS.length]!.ink,
+        })),
       ),
     [state.players],
   )
+  const openPorts = useMemo(() => openBoard(state).map((o) => o.from), [state.offeneAuftraege])
 
   const close = (s: SheetSnap) => {
     if (s === 'closed') setKind(null)
@@ -289,7 +297,7 @@ export function GameScreen() {
         markedPort={marked?.portId ?? null}
         markNonce={marked?.nonce ?? 0}
         orders={orders}
-        openOrderPort={state.offenerAuftrag?.from ?? null}
+        openOrderPorts={openPorts}
         onPickShip={showPlayer}
         {...(realtime
           ? {
@@ -368,16 +376,23 @@ export function GameScreen() {
 
             {/* Der Frachtauftrag, solange einer läuft: was er verlangt und
                 wieviel Zeit bleibt, einen Druck entfernt. */}
-            {player.auftrag?.status === 'angenommen' && (
+            {inHand[0] && (
               <Cell
-                label={t('auftrag.strip', {
-                  duration: roughDuration(player.auftrag.deadline - now),
+                label={t(inHand.length > 1 ? 'auftrag.stripMany' : 'auftrag.strip', {
+                  n: inHand.length,
+                  duration: roughDuration(inHand[0].deadline - now),
                 })}
-                onOpen={() => open('auftrag')}
+                onOpen={() => {
+                  setAuftragId(inHand[0]!.id)
+                  open('auftrag')
+                }}
               >
                 <SealGlyph />
                 <span className="tnum text-[12px] leading-none font-bold">
-                  {roughDuration(player.auftrag.deadline - now)}
+                  {roughDuration(inHand[0].deadline - now)}
+                  {inHand.length > 1 && (
+                    <span className="text-ink-soft ml-1 text-[10px]">×{inHand.length}</span>
+                  )}
                 </span>
               </Cell>
             )}
@@ -477,8 +492,8 @@ export function GameScreen() {
           onBuy={(goodId) => dispatch({ type: 'buy', goodId })}
           onSell={(uid) => dispatch({ type: 'sell', uid })}
           onAcceptAuftrag={() => dispatch({ type: 'acceptAuftrag' })}
-          onDeclineAuftrag={() => dispatch({ type: 'declineAuftrag' })}
-          onDeliverAuftrag={() => dispatch({ type: 'deliverAuftrag' })}
+          onDeclineAuftrag={() => dispatch({ type: 'declineAuftrag', id: player.auftrag?.id })}
+          onDeliverAuftrag={(id) => dispatch({ type: 'deliverAuftrag', id })}
           onLeave={() => dispatch({ type: 'endTurn' })}
           // Real-time play ends the walk at the chart, not at a gangway.
           onShowMap={realtime ? () => close('closed') : undefined}
@@ -600,12 +615,14 @@ export function GameScreen() {
         />
       )}
 
-      {kind === 'auftrag' && player.auftrag?.status === 'angenommen' && (
+      {kind === 'auftrag' && shownOrder && (
         <AuftragSheet
           ctx={ctx}
           state={state}
           player={player}
-          auftrag={player.auftrag}
+          auftrag={shownOrder}
+          orders={inHand}
+          onPick={setAuftragId}
           now={now}
           snap={snap}
           onSnap={close}
@@ -616,7 +633,7 @@ export function GameScreen() {
             setSnap('peek')
           }}
           onGiveUp={() => {
-            dispatch({ type: 'declineAuftrag' })
+            dispatch({ type: 'declineAuftrag', id: shownOrder.id })
             setKind(null)
           }}
         />
@@ -1330,21 +1347,23 @@ function KontorSheet({
             </ul>
           )}
 
-          {!you && player.auftrag?.status === 'angenommen' && (
+          {!you && takenAuftraege(player).length > 0 && (
             <>
               <h3 className="smallcaps text-ink-soft mt-4 mb-1.5 flex items-center gap-1.5 text-[11px]">
                 <SealGlyph size={14} />
                 {t('auftrag.sheet.title')}
               </h3>
-              <p className="text-[13px] leading-snug">
-                <Emph
-                  text={t('auftrag.theirs', {
-                    good: named(ctx.goodsById.get(player.auftrag.goodId)!)[locale],
-                    port: named(ctx.portsById.get(player.auftrag.to)!)[locale],
-                    when: whenText(player.auftrag.deadline, locale),
-                  })}
-                />
-              </p>
+              {takenAuftraege(player).map((a) => (
+                <p key={a.id} className="text-[13px] leading-snug">
+                  <Emph
+                    text={t('auftrag.theirs', {
+                      good: named(ctx.goodsById.get(a.goodId)!)[locale],
+                      port: named(ctx.portsById.get(a.to)!)[locale],
+                      when: whenText(a.deadline, locale),
+                    })}
+                  />
+                </p>
+              ))}
             </>
           )}
 
@@ -1865,20 +1884,31 @@ function NewsSheet({
                         house && (wire || line.kind === 'playerJoined')
                           ? PLAYER_COLORS[house.colorIndex % PLAYER_COLORS.length]!.ink
                           : null
+                      // Ein Aushang am offenen Brett kommt auch über den
+                      // Draht, nur von einem Befrachter statt von einem Haus:
+                      // sein Strich ist weiß, wie seine Flagge auf der Karte.
+                      const bar =
+                        ink ?? (line.kind === 'auftragAusgeschrieben' ? OPEN_NOTICE_INK : null)
                       return (
                         <li
                           key={line.id}
                           className={`flex gap-2 border-l-2 pl-2 ${
-                            ink ? '' : unseen(line) ? 'border-gold' : 'border-transparent'
+                            bar
+                              ? !ink && unseen(line)
+                                ? 'bg-gold/10'
+                                : ''
+                              : unseen(line)
+                                ? 'border-gold'
+                                : 'border-transparent'
                           }`}
                           style={
-                            ink
+                            bar
                               ? {
-                                  borderColor: ink,
+                                  borderColor: bar,
                                   // Ungelesenes liegt zusätzlich auf getöntem
                                   // Papier: die Farbe sagt, wer, der Ton, daß
                                   // es noch niemand gelesen hat.
-                                  ...(unseen(line) ? { backgroundColor: `${ink}14` } : {}),
+                                  ...(ink && unseen(line) ? { backgroundColor: `${ink}14` } : {}),
                                 }
                               : undefined
                           }

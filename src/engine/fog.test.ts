@@ -126,10 +126,10 @@ describe('Sicht: realistisch', () => {
       deadline: s.now + 120 * MIN,
       status: 'angenommen' as const,
     }
-    const both = { ...s, players: s.players.map((p) => ({ ...p, auftrag: order })) }
+    const both = { ...s, players: s.players.map((p) => ({ ...p, auftraege: [order] })) }
     const seen = projectFor(both, 'a')
-    expect(seen.players.find((p) => p.id === 'b')!.auftrag).toBeNull()
-    expect(ada(seen).auftrag).toEqual(order)
+    expect(seen.players.find((p) => p.id === 'b')!.auftraege).toEqual([])
+    expect(ada(seen).auftraege).toEqual([order])
   })
 
   it('will not let you order a captain you cannot speak to', () => {

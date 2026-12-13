@@ -488,6 +488,10 @@ export interface RuleConfig {
    * table saved before the field existed, which is the old planner.
    */
   readonly turnInPort?: boolean
+  /** Whether a house may hold several freight orders. Absent: one. */
+  readonly manyOrders?: boolean
+  /** How many notices the open board may have up at once. Absent: one. */
+  readonly openBoardSize?: number
 }
 
 // ---------------------------------------------------------------------------

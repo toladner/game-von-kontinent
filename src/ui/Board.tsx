@@ -11,7 +11,7 @@ import land from '@content/geo/land.json'
 import { PLAYER_COLORS } from '@app/store'
 import { CATEGORY_INK } from './Cargo'
 import { deckLoad, heapSeed, MAX_DECK_LOAD, shuffled } from './deckLoad'
-import { lotForAuftrag } from '@engine/auftraege'
+import { lotForAuftrag, takenAuftraege } from '@engine/auftraege'
 
 const BOARD_W = 1200
 
@@ -111,11 +111,14 @@ export interface BoardProps {
    * that house's colour — a rival's long voyage is worth knowing about too.
    */
   readonly orders?: readonly { readonly portId: string; readonly ink: string }[]
-  /** Edition 4: the harbour where the open board's notice hangs, in white. */
-  readonly openOrderPort?: string | null
+  /** Edition 4: the harbours where the open board's notices hang, in white. */
+  readonly openOrderPorts?: readonly string[]
   /** A tap on a ship at sea: whose she is. */
   readonly onPickShip?: (playerId: string) => void
 }
+
+/** The open board's colour: a white flag on the plan, a white rule in the news. */
+export const OPEN_NOTICE_INK = '#fbf8ef'
 
 export function Board({
   ctx,
@@ -131,7 +134,7 @@ export function Board({
   markedPort = null,
   markNonce = 0,
   orders = [],
-  openOrderPort = null,
+  openOrderPorts = [],
   onPickShip,
 }: BoardProps) {
   const { t } = useT()
@@ -875,7 +878,7 @@ export function Board({
               hintSet.has(port.id) ||
               marked ||
               ordersAt.has(port.id) ||
-              port.id === openOrderPort ||
+              openOrderPorts.includes(port.id) ||
               port.id === focusNode
             return (
               <g key={port.id} className={onPickPort ? 'cursor-pointer' : undefined}>
@@ -909,7 +912,9 @@ export function Board({
                     yet, anybody's who gets there first. */}
                 {(() => {
                   const flags = [
-                    ...(port.id === openOrderPort ? [{ ink: '#fbf8ef', open: true }] : []),
+                    ...(openOrderPorts.includes(port.id)
+                      ? [{ ink: OPEN_NOTICE_INK, open: true }]
+                      : []),
                     ...(ordersAt.get(port.id) ?? []).map((ink) => ({ ink, open: false })),
                   ]
                   if (flags.length === 0) return null
@@ -1098,25 +1103,27 @@ const SeaAndLand = memo(function SeaAndLand({
 
 /**
  * The lots aboard as the deck heap wants them: each its trade, `!` if the
- * weather got to it, `^` if it is the lot a freight order is waiting for.
+ * weather got to it, `^` if it is a lot a freight order is waiting for.
  * Stowed in an order shuffled from `heapSeed`, so the heap is restacked when
- * the load changes and not otherwise; the order's lot goes last, so it lands
- * on top of the heap where its flag shows.
+ * the load changes and not otherwise; the orders' lots go last, so they land
+ * on top of the heap where their flags show.
  */
 function deckTokens(ctx: EngineContext, player: PlayerState, vehicle: VehicleInstance): string {
-  const order = player.auftrag?.status === 'angenommen' ? player.auftrag : null
-  const flagged =
-    order && vehicle.id === flagship(player).id ? lotForAuftrag(vehicle.cargo, order) : undefined
+  const flagged = new Set(
+    vehicle.id === flagship(player).id
+      ? takenAuftraege(player).flatMap((o) => lotForAuftrag(vehicle.cargo, o) ?? [])
+      : [],
+  )
   const rest = shuffled(
-    vehicle.cargo.filter((c) => c !== flagged),
+    vehicle.cargo.filter((c) => !flagged.has(c)),
     heapSeed(vehicle.id, vehicle.cargo),
   )
-  const stowed = flagged ? [...rest.slice(0, MAX_DECK_LOAD - 1), flagged] : rest
+  const stowed = [...rest.slice(0, Math.max(0, MAX_DECK_LOAD - flagged.size)), ...flagged]
   return stowed
-    .slice(0, MAX_DECK_LOAD)
+    .slice(-MAX_DECK_LOAD)
     .map(
       (c) =>
-        `${ctx.goodsById.get(c.goodId)?.category ?? ''}${c.damaged ? '!' : ''}${c === flagged ? '^' : ''}`,
+        `${ctx.goodsById.get(c.goodId)?.category ?? ''}${c.damaged ? '!' : ''}${flagged.has(c) ? '^' : ''}`,
     )
     .join(',')
 }

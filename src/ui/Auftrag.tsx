@@ -2,7 +2,13 @@ import { useMemo, useState } from 'react'
 import { tradeContact } from '@engine/persona'
 import { goodOf, portOf, type EngineContext } from '@engine/context'
 import { exportsAt, sellPriceAt } from '@engine/market'
-import { auftragPenalty, DAMAGED_PREMIUM_RATE, lotForAuftrag } from '@engine/auftraege'
+import {
+  auftragPenalty,
+  DAMAGED_PREMIUM_RATE,
+  lotForAuftrag,
+  openBoard,
+  takenAuftraege,
+} from '@engine/auftraege'
 import { closureAt, courseOrigin, quoteSale, voyageTimesFrom } from '@engine/selectors'
 import {
   flagship,
@@ -312,6 +318,8 @@ export function AuftragSheet({
   state,
   player,
   auftrag,
+  orders = [],
+  onPick,
   now,
   snap,
   onSnap,
@@ -322,6 +330,9 @@ export function AuftragSheet({
   state: GameState
   player: PlayerState
   auftrag: Frachtauftrag
+  /** Every order in hand: with more than one, a tab for each destination. */
+  orders?: readonly Frachtauftrag[]
+  onPick?: (id: string) => void
   now: number
   snap: SheetSnap
   onSnap: (s: SheetSnap) => void
@@ -329,7 +340,8 @@ export function AuftragSheet({
   onGiveUp: () => void
 }) {
   const { t, num, locale } = useT()
-  const [confirming, setConfirming] = useState(false)
+  /** The order whose giving-up was asked once; the next tap gives it up. */
+  const [confirming, setConfirming] = useState<string | null>(null)
   const good = goodOf(ctx, auftrag.goodId)
   const to = portOf(ctx, auftrag.to)
   const ship = flagship(player)
@@ -366,6 +378,21 @@ export function AuftragSheet({
       title={t('auftrag.sheet.title')}
       subtitle={t('auftrag.sheet.subtitle', { good: named(good)[locale], port: named(to)[locale] })}
     >
+      {orders.length > 1 && onPick && (
+        <div className="mb-3 flex flex-wrap justify-center gap-1.5" role="tablist">
+          {orders.map((o) => (
+            <button
+              key={o.id}
+              role="tab"
+              aria-selected={o.id === auftrag.id}
+              className={`btn min-h-0 px-2.5 py-1 text-[13px] ${o.id === auftrag.id ? 'btn-primary' : ''}`}
+              onClick={() => onPick(o.id)}
+            >
+              {named(portOf(ctx, o.to))[locale]}
+            </button>
+          ))}
+        </div>
+      )}
       <p className="teletype mb-2 text-center text-[13px]">
         {t('auftrag.sheet.left', { duration: durationText(auftrag.deadline - now) })}
       </p>
@@ -413,12 +440,12 @@ export function AuftragSheet({
         )}
 
         <hr className="rule-double mx-auto my-4 w-2/3" />
-        {confirming ? (
+        {confirming === auftrag.id ? (
           <button className="btn btn-warn w-full" onClick={onGiveUp}>
             {t('auftrag.sheet.giveUp.confirm', { penalty: num(penalty) })}
           </button>
         ) : (
-          <button className="btn w-full" onClick={() => setConfirming(true)}>
+          <button className="btn w-full" onClick={() => setConfirming(auftrag.id)}>
             {t('auftrag.sheet.giveUp')}
           </button>
         )}
@@ -428,25 +455,22 @@ export function AuftragSheet({
 }
 
 /**
- * Edition 4: the notice on this quay, if the open board's order hangs here.
- * What it is, what it pays, how long it stays up — and that it goes to
- * whoever ties up first.
+ * Edition 4: the notice on this quay, if one of the open board's orders
+ * hangs here. What it is, what it pays, how long it stays up — and that it
+ * goes to whoever ties up first.
  */
 export function OpenNotice({
   ctx,
   state,
   portId,
-  viewer,
 }: {
   ctx: EngineContext
   state: GameState
   portId: string
-  viewer: PlayerState | null
 }) {
   const { t, num, locale } = useT()
-  const open = state.offenerAuftrag
-  if (!open || open.from !== portId) return null
-  const holding = viewer?.auftrag?.status === 'angenommen'
+  const open = openBoard(state).find((o) => o.from === portId)
+  if (!open) return null
   return (
     <div className="paper-slip mb-3 rounded-sm px-3 py-2">
       <h3 className="smallcaps text-ink-soft mb-1 flex items-center gap-1.5 text-[11px]">
@@ -464,7 +488,6 @@ export function OpenNotice({
       </p>
       <p className="text-ink-soft mt-1 text-[12px]">
         {t('auftrag.open.until', { when: whenText(open.expiresAt, locale) })}
-        {holding && ` · ${t('auftrag.open.yoursAlready')}`}
       </p>
     </div>
   )
@@ -492,8 +515,10 @@ export function OrdersBound({
   onShowPlayer?: (playerId: string) => void
 }) {
   const { t, locale } = useT()
-  const bound = state.players.filter(
-    (p) => p.auftrag?.status === 'angenommen' && p.auftrag.to === portId,
+  const bound = state.players.flatMap((p) =>
+    takenAuftraege(p)
+      .filter((a) => a.to === portId)
+      .map((order) => ({ p, order })),
   )
   if (bound.length === 0) return null
   return (
@@ -503,8 +528,7 @@ export function OrdersBound({
         {t('auftrag.bound.title')}
       </h3>
       <ul className="space-y-1 text-[13px] leading-snug">
-        {bound.map((p) => {
-          const order = p.auftrag!
+        {bound.map(({ p, order }) => {
           const ink = PLAYER_COLORS[p.colorIndex % PLAYER_COLORS.length]!.ink
           const text = t(p.id === viewerId ? 'auftrag.bound.yours' : 'auftrag.bound.line', {
             name: p.name,
@@ -524,7 +548,7 @@ export function OrdersBound({
             </>
           )
           return (
-            <li key={p.id}>
+            <li key={order.id}>
               {onShowPlayer && p.id !== viewerId ? (
                 <button
                   type="button"
