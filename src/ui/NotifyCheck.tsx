@@ -25,7 +25,8 @@ export function NotifyCheck() {
   const [asking, setAsking] = useState(false)
   const [tried, setTried] = useState(false)
 
-  if (state === 'unsupported') return null
+  // An iPhone in a browser tab is told by the install card beside this one.
+  if (state === 'unsupported' || state === 'install') return null
 
   const ask = async () => {
     setAsking(true)
@@ -47,18 +48,12 @@ export function NotifyCheck() {
   return (
     <div className="paper-card mt-4 flex items-center gap-3 rounded-md px-3.5 py-3">
       <span className="text-xl leading-none" aria-hidden>
-        {state === 'denied' || state === 'install' ? '🔕' : '🔔'}
+        {state === 'denied' ? '🔕' : '🔔'}
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-[13px] leading-tight font-semibold">
           {t(
-            state === 'granted'
-              ? 'notify.on'
-              : state === 'denied'
-                ? 'notify.off'
-                : state === 'install'
-                  ? 'notify.install'
-                  : 'notify.ask',
+            state === 'granted' ? 'notify.on' : state === 'denied' ? 'notify.off' : 'notify.ask',
           )}
         </p>
         <p className="text-ink-faint mt-0.5 text-[12px] leading-snug">
@@ -71,9 +66,7 @@ export function NotifyCheck() {
                   : 'notify.whileOpen'
               : state === 'denied'
                 ? 'notify.blocked'
-                : state === 'install'
-                  ? 'notify.installHow'
-                  : 'notify.why',
+                : 'notify.why',
           )}
         </p>
       </div>

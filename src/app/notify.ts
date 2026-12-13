@@ -17,6 +17,8 @@
  * another app gets one notice rather than two.
  */
 
+import { isApple, isInstalled } from './install'
+
 export type NotifyState = 'unsupported' | 'install' | 'default' | 'granted' | 'denied'
 
 /**
@@ -33,14 +35,7 @@ export function notifyState(): NotifyState {
 }
 
 function appleOutsideTheApp(): boolean {
-  const apple =
-    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    // iPadOS asks for desktop pages and calls itself a Mac — one with a screen to touch.
-    (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1)
-  const installed =
-    (navigator as { standalone?: boolean }).standalone === true ||
-    window.matchMedia?.('(display-mode: standalone)').matches === true
-  return apple && !installed
+  return isApple() && !isInstalled()
 }
 
 /**

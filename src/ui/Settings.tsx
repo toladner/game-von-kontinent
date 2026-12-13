@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Sheet, type SheetSnap } from './Sheet'
 import { NotifyCheck } from './NotifyCheck'
+import { InstallCard } from './InstallCard'
 import { ShareRow } from './Lobby'
 import { StepOptionen } from './Setup'
 import { optionsOf, settingsOf, type GameOptions } from '@app/options'
@@ -70,6 +71,7 @@ export function SettingsSheet({
         <p className="text-ink-soft text-[12px] leading-snug">
           {t(realtime ? 'settings.notices.realtime' : 'settings.notices.dice')}
         </p>
+        <InstallCard />
         <NotifyCheck />
       </Group>
 

@@ -49,13 +49,27 @@ export const NOTIFY = {
     de: 'Ihr Browser hat Meldungen für diese Seite gesperrt. Das läßt sich nur in den Einstellungen des Browsers wieder ändern.',
     en: 'Your browser has blocked notifications for this site. That can only be undone in the browser’s own settings.',
   },
-  'notify.install': {
-    de: 'Meldungen gibt es nur in der App',
-    en: 'Notifications need the app',
+  'install.title': { de: 'Als App auf dieses Gerät', en: 'Put it on this device as an app' },
+  'install.why': {
+    de: 'Vollbild, ein eigenes Symbol, und mit einem Tipp zurück am Tisch.',
+    en: 'Full screen, an icon of its own, and back at the table in one tap.',
   },
-  'notify.installHow': {
-    de: 'Auf iPhone und iPad dürfen nur installierte Seiten melden: auf Teilen tippen, dann „Zum Home-Bildschirm“, und das Spiel von dort öffnen.',
-    en: 'On iPhone and iPad only installed pages may notify: tap Share, then “Add to Home Screen”, and open the game from there.',
+  'install.whyIos': {
+    de: 'Vollbild, ein eigenes Symbol — und nur so meldet sich Ihr Schiff auf iPhone und iPad, wenn es angelegt hat.',
+    en: 'Full screen, an icon of its own — and on iPhone and iPad the only way your ship can tell you it has made port.',
+  },
+  'install.button': { de: 'Installieren', en: 'Install' },
+  'install.ios': {
+    de: 'Auf Teilen tippen, dann „Zum Home-Bildschirm“ — und das Spiel künftig von dort öffnen.',
+    en: 'Tap Share, then “Add to Home Screen” — and open the game from there from now on.',
+  },
+  'install.mac': {
+    de: 'In Safari: Ablage → „Zum Dock hinzufügen“.',
+    en: 'In Safari: File → “Add to Dock”.',
+  },
+  'install.android': {
+    de: 'Im Menü des Browsers (⋮) „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.',
+    en: 'In the browser menu (⋮), choose “Install app” or “Add to Home screen”.',
   },
   'notify.why': {
     de: 'Eine Fahrt dauert echte Stunden. Mit Meldungen können Sie das Gerät weglegen und erfahren trotzdem, wenn der Hafen erreicht ist.',

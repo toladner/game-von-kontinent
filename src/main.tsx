@@ -4,6 +4,7 @@ import App from '@app/App'
 import { useGame } from '@app/store'
 import { hasSeatAt } from '@app/net'
 import { keepUpToDate } from '@app/updates'
+import { watchInstall } from '@app/install'
 import { applyTypeface, useTypefaceStore } from '@app/typeface'
 import '@fontsource-variable/hanken-grotesk/wght.css'
 import '@fontsource-variable/hanken-grotesk/wght-italic.css'
@@ -15,6 +16,7 @@ if (!root) throw new Error('Kein Wurzelelement gefunden.')
 // Registered here rather than by the PWA plugin's injected snippet, which
 // registers once and never asks again — see the module for why that matters.
 keepUpToDate()
+watchInstall()
 applyTypeface(useTypefaceStore.getState().typeface)
 
 /*

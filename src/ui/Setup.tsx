@@ -8,6 +8,7 @@ import { makePersona, type Gender, type PortraitTraits } from '@engine/persona'
 import { MAX_PLAYERS } from '@engine/reducer'
 import type { Seat } from '@engine/setup'
 import { NotifyCheck } from './NotifyCheck'
+import { InstallCard } from './InstallCard'
 import { Portrait } from './Portrait'
 import { hasSavedGame, PLAYER_COLORS, useGame } from '@app/store'
 import {
@@ -983,7 +984,12 @@ function StepNamen({
         </p>
       )}
 
-      {options.travel === 'echtzeit' && <NotifyCheck />}
+      {options.travel === 'echtzeit' && (
+        <>
+          <InstallCard />
+          <NotifyCheck />
+        </>
+      )}
 
       <p className="text-ink-faint mt-5 text-center text-[11px]">
         {options.mode === 'klassisch'
