@@ -206,6 +206,21 @@ export function GameScreen() {
       markNewsRead()
     }
   }
+  /**
+   * A harbour asked about from the plan, a list or an order. The one the
+   * ship is lying in opens on its quay — buying, selling, Wohin? — as the
+   * button below does; any other is looked at from the sea.
+   */
+  const showPort = (to: string) => {
+    setMarked((m) => ({ portId: to, nonce: (m?.nonce ?? 0) + 1 }))
+    if (seated && to === portId) {
+      open('port')
+      return
+    }
+    setPreview(to)
+    setKind('vorschau')
+    setSnap('peek')
+  }
   /** Another house's page — from its ship, its order, or its line in the list. */
   const showPlayer = (id: string) => {
     setShownId(id === player.id ? null : id)
@@ -303,12 +318,7 @@ export function GameScreen() {
           ? {
               // A tap opens the harbour rather than committing to it. A long
               // voyage bought with one careless thumb was the old behaviour.
-              onPickPort: (to: string) => {
-                setPreview(to)
-                setMarked((m) => ({ portId: to, nonce: (m?.nonce ?? 0) + 1 }))
-                setKind('vorschau')
-                setSnap('peek')
-              },
+              onPickPort: showPort,
             }
           : {})}
       />
@@ -510,16 +520,7 @@ export function GameScreen() {
           onTabChange={net && myTurn ? (t) => announceFocus(t) : undefined}
           markedPort={marked?.portId ?? null}
           // The same card a tap on the plan opens, reached from the list.
-          onOpenPort={
-            realtime
-              ? (to) => {
-                  setPreview(to)
-                  setMarked((m) => ({ portId: to, nonce: (m?.nonce ?? 0) + 1 }))
-                  setKind('vorschau')
-                  setSnap('peek')
-                }
-              : undefined
-          }
+          onOpenPort={realtime ? showPort : undefined}
           // No die in real-time play: naming the harbour is the whole move.
           onSetCourse={
             realtime && portId
@@ -626,12 +627,7 @@ export function GameScreen() {
           now={now}
           snap={snap}
           onSnap={close}
-          onOpenPort={(to) => {
-            setPreview(to)
-            setMarked((m) => ({ portId: to, nonce: (m?.nonce ?? 0) + 1 }))
-            setKind('vorschau')
-            setSnap('peek')
-          }}
+          onOpenPort={showPort}
           onGiveUp={() => {
             dispatch({ type: 'declineAuftrag', id: shownOrder.id })
             setKind(null)
