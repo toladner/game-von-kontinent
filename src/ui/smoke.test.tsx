@@ -1619,6 +1619,17 @@ describe('telegraphing the table', () => {
     expect(entries()).toHaveLength(all.length)
   })
 
+  it('prints a telegram as it was typed, stars and all', () => {
+    openPaper('draht-sterne')
+    act(() => useGame.getState().dispatch({ type: 'telegramm', text: '*kreisch* kaufe kaffee' }))
+    const said = [...document.querySelectorAll('aside.sheet ol li p')].find((p) =>
+      p.textContent?.includes('kaufe kaffee'),
+    )!
+    expect(said.textContent).toContain('„*kreisch* kaufe kaffee“')
+    // Only the sender's name is set in bold.
+    expect([...said.querySelectorAll('strong')].map((s) => s.textContent)).not.toContain('kreisch')
+  })
+
   it('keeps the round headings, so the wire is still dated', () => {
     // Everything else the world says is dropped on purpose — a storm between
     // two messages is exactly what one asked to be rid of — but without the

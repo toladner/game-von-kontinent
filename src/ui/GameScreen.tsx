@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { Board, OPEN_NOTICE_INK } from './Board'
 import { PortSheet, MarketReport, PortPreviewSheet } from './PortPanel'
@@ -1927,11 +1927,18 @@ function NewsSheet({
                             }`}
                           >
                             {wire ? (
-                              <Emph
-                                text={t('news.wires', { name: `*${wire.name}*`, text: line.text })}
-                                strong="font-bold"
-                                strongStyle={{ color: ink! }}
-                              />
+                              // The sender's words stand as typed: a *word*
+                              // between stars is what was sent, not emphasis.
+                              t('news.wires', { name: `*${wire.name}*`, text: '\u0000' })
+                                .split('\u0000')
+                                .map((part, i) => (
+                                  <Fragment key={i}>
+                                    {i > 0 && line.text}
+                                    <Emph text={part} strong="font-bold" strongStyle={{ color: ink! }} />
+                                  </Fragment>
+                                ))
+                            ) : line.kind === 'telegramm' ? (
+                              line.text
                             ) : (
                               // Ausgezeichnete Wörter tragen die Farbe des
                               // Hauses, um das es geht — heute ist das der
