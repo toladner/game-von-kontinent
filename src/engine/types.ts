@@ -492,6 +492,8 @@ export interface RuleConfig {
   readonly manyOrders?: boolean
   /** How many notices the open board may have up at once. Absent: one. */
   readonly openBoardSize?: number
+  /** Whether the consignee takes the lot by himself at the deadline. Absent: no. */
+  readonly autoDeliver?: boolean
 }
 
 // ---------------------------------------------------------------------------

@@ -57,8 +57,13 @@
  *     hold will carry lots for, where it used to be offered nothing while it
  *     had one; and the open board may have two notices up at once, never in
  *     the same harbour.
+ * 8 — the consignee comes down to the quay. A ship lying at an order's
+ *     destination when its hour comes, with a lot of the good aboard, hands
+ *     it over there and then, whether or not the merchant is awake to tap;
+ *     and the season's close finds her there to the same effect. It used to
+ *     wait at the quay, undelivered, for the merchant to come ashore.
  */
-export const REGELSTAND = 7
+export const REGELSTAND = 8
 
 /**
  * The most any one lot stands to suffer in a single gale, in a hundred,
@@ -106,6 +111,12 @@ export interface Regeln {
   readonly manyOrders: boolean
   /** How many notices the open board may have up at once. */
   readonly openBoardSize: number
+  /**
+   * Whether a ship lying at the destination at the deadline, or at the
+   * season's close, hands the lot over by itself. False is the old way: it
+   * waits for the merchant.
+   */
+  readonly autoDeliver: boolean
 }
 
 /**
@@ -119,6 +130,7 @@ export function regelnFuer(regeln: number): Regeln {
   // at sea meets about one gale in twenty hours. Twelve lots through a night
   // then lose about two, where they used to lose a fifth of one; two or three
   // lots ride it out better than they did.
+  if (regeln >= 8) return { ...regelnFuer(7), regeln: 8, autoDeliver: true }
   if (regeln >= 7) return { ...regelnFuer(6), regeln: 7, manyOrders: true, openBoardSize: 2 }
   if (regeln >= 6) return { ...regelnFuer(5), regeln: 6, turnInPort: true }
   if (regeln >= 5) return { ...regelnFuer(2), regeln: 5, loadRiskPercentPerLot: 3 }
@@ -136,6 +148,7 @@ export function regelnFuer(regeln: number): Regeln {
       turnInPort: false,
       manyOrders: false,
       openBoardSize: 1,
+      autoDeliver: false,
     }
   }
   return {
@@ -146,6 +159,7 @@ export function regelnFuer(regeln: number): Regeln {
     turnInPort: false,
     manyOrders: false,
     openBoardSize: 1,
+    autoDeliver: false,
   }
 }
 
@@ -158,4 +172,5 @@ export const AKTUELLE_REGELN: Regeln = {
   turnInPort: regelnFuer(REGELSTAND).turnInPort,
   manyOrders: regelnFuer(REGELSTAND).manyOrders,
   openBoardSize: regelnFuer(REGELSTAND).openBoardSize,
+  autoDeliver: regelnFuer(REGELSTAND).autoDeliver,
 }

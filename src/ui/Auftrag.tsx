@@ -9,12 +9,20 @@ import {
   openBoard,
   takenAuftraege,
 } from '@engine/auftraege'
-import { closureAt, courseOrigin, quoteSale, voyageTimesFrom } from '@engine/selectors'
+import {
+  arrivalAt,
+  closureAt,
+  courseOrigin,
+  portAt,
+  quoteSale,
+  voyageTimesFrom,
+} from '@engine/selectors'
 import {
   flagship,
   type Frachtauftrag,
   type GameState,
   type PlayerState,
+  type Quittung,
   type VehicleInstance,
 } from '@engine/state'
 import { bcp47, named } from '@i18n/locale'
@@ -220,6 +228,7 @@ export function AuftragOfferSheet({
         )}
         <p className="text-ink-faint mx-auto mt-2.5 max-w-sm text-[12px] leading-snug">
           {t('auftrag.offer.terms')}
+          {state.config.autoDeliver && <> {t('auftrag.offer.terms.frist')}</>}
         </p>
       </div>
     </Sheet>
@@ -319,6 +328,101 @@ export function AuftragDeliverySheet({
   )
 }
 
+/** Receipts already read on this device, so the quay shows each once. */
+const RECEIPTS_SEEN = 'vk.quittungen'
+
+const receiptKey = (q: Quittung) => `${q.id}@${q.deadline}`
+
+export function receiptsSeen(): readonly string[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RECEIPTS_SEEN) ?? '[]') as unknown
+    return Array.isArray(raw) ? raw.filter((k): k is string => typeof k === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+export function receiptUnseen(q: Quittung, seen: readonly string[]): boolean {
+  return !seen.includes(receiptKey(q))
+}
+
+/** Marks it read, and returns the list as it now stands. */
+export function markReceiptSeen(q: Quittung): readonly string[] {
+  const seen = [...receiptsSeen(), receiptKey(q)].slice(-30)
+  try {
+    localStorage.setItem(RECEIPTS_SEEN, JSON.stringify(seen))
+  } catch {
+    // Private mode: shown once per visit to the quay instead.
+  }
+  return seen
+}
+
+/**
+ * Edition 8: the consignee's word, waiting on the quay, after he came down
+ * at the deadline and took the lot while the merchant was not looking.
+ */
+export function AuftragReceiptSheet({
+  ctx,
+  receipt,
+  snap,
+  onSnap,
+  title,
+  subtitle,
+  accent,
+  onDone,
+}: {
+  ctx: EngineContext
+  receipt: Quittung
+  snap: SheetSnap
+  onSnap: (s: SheetSnap) => void
+  title: string
+  subtitle?: string
+  accent?: string
+  onDone: () => void
+}) {
+  const { t, num, locale } = useT()
+  return (
+    <Sheet
+      snap={snap}
+      onSnap={onSnap}
+      title={title}
+      subtitle={subtitle}
+      accent={accent}
+      footer={
+        <button className="btn btn-primary w-full text-base" onClick={onDone}>
+          {t('auftrag.deliver.later')}
+        </button>
+      }
+    >
+      <div className="anim-fade flex h-full flex-col items-center justify-center px-2 text-center">
+        <Contact orderId={receipt.id} role="empfaenger" />
+        <h3 className="display letterpress mt-2 text-2xl leading-tight">
+          {t('auftrag.receipt.headline')}
+        </h3>
+        <div className="paper-slip mx-auto mt-2 max-w-sm rounded-sm px-3.5 py-2.5">
+          <p className="text-press text-[15px] leading-relaxed font-semibold">
+            <Emph
+              text={t('auftrag.receipt.thanks', {
+                good: named(goodOf(ctx, receipt.goodId))[locale],
+                from: named(portOf(ctx, receipt.from))[locale],
+              })}
+              strong="press-dark font-bold"
+            />
+          </p>
+        </div>
+        <p className="teletype mt-3 text-[13px]">
+          {t('auftrag.receipt.paid', { premium: num(receipt.premium), price: num(receipt.price) })}
+        </p>
+        {receipt.damaged && (
+          <p className="text-rot mx-auto mt-1.5 max-w-sm text-[12px] leading-snug">
+            {t('auftrag.deliver.damaged')}
+          </p>
+        )}
+      </div>
+    </Sheet>
+  )
+}
+
 /**
  * The order in hand, wherever the ship is.
  *
@@ -360,6 +464,8 @@ export function AuftragSheet({
   const ship = flagship(player)
   const lot = lotForAuftrag(ship.cargo, auftrag)
   const bound = ship.voyage?.destination === auftrag.to
+  const lying = !ship.voyage && portAt(ctx, ship.nodeId) === auftrag.to
+  const eta = bound ? arrivalAt(ctx, state, player) : null
 
   // Where a lot is to be had, nearest first, reckoned from where she can
   // next take a new course — the mark ahead of her if she is at sea.
@@ -406,9 +512,27 @@ export function AuftragSheet({
           ))}
         </div>
       )}
-      <p className="teletype mb-2 text-center text-[13px]">
-        {t('auftrag.sheet.left', { duration: durationText(auftrag.deadline - now) })}
+      <p
+        className={`teletype mb-2 text-center text-[13px] ${eta && eta > auftrag.deadline ? 'text-rot' : ''}`}
+      >
+        {lying
+          ? t('auftrag.sheet.lying', {
+              port: named(to)[locale],
+              duration: durationText(auftrag.deadline - now),
+            })
+          : eta
+            ? t(eta <= auftrag.deadline ? 'auftrag.sheet.onTime' : 'auftrag.sheet.tooLate', {
+                eta: whenText(eta, locale),
+                deadline: whenText(auftrag.deadline, locale),
+              })
+            : t('auftrag.sheet.left', { duration: durationText(auftrag.deadline - now) })}
       </p>
+      {/* Edition 8: nobody need sit up for the hour. */}
+      {state.config.autoDeliver && (
+        <p className="text-ink-soft mx-auto mb-2 max-w-sm text-center text-[12px] leading-snug italic">
+          {t('auftrag.sheet.promise', { port: named(to)[locale] })}
+        </p>
+      )}
 
       <AuftragSlip ctx={ctx} state={state} player={player} auftrag={auftrag} />
 

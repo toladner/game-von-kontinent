@@ -98,6 +98,7 @@ function projectRival(player: PlayerState, hereNode: string | null): PlayerState
     // nobody can see is going.
     auftrag: null,
     auftraege: [],
+    quittungen: [],
   }
 }
 

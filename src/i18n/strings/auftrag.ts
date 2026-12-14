@@ -38,6 +38,10 @@ export const AUFTRAG = {
     de: 'Abgeliefert wird irgendein Posten der Ware: verkauft oder verloren, darf Ersatz von überall kommen. Beschädigt kostet er ein Viertel der Prämie. Ablehnen kostet nichts; wer annimmt und nicht liefert, zahlt die Vertragsstrafe — und den geschenkten Posten, wenn er nicht mehr an Bord ist.',
     en: 'Any lot of the good may be delivered: sold or lost, a replacement from anywhere will do. Damaged, it costs a quarter of the premium. Declining costs nothing; accept and fail to deliver, and you pay the penalty — and for the free lot, if it is no longer aboard.',
   },
+  'auftrag.offer.terms.frist': {
+    de: 'Liegen Sie zur Frist im Zielhafen, übernimmt der Empfänger den Posten auch ohne Sie.',
+    en: 'If you are lying at the destination when the time is up, the consignee takes the lot even without you.',
+  },
   'auftrag.offer.accept': { de: 'Annehmen', en: 'Accept' },
   'auftrag.offer.showMap': { de: '{port} auf der Karte zeigen', en: 'Show {port} on the map' },
   'auftrag.offer.decline': { de: 'Ablehnen', en: 'Decline' },
@@ -63,10 +67,37 @@ export const AUFTRAG = {
   },
   'auftrag.deliver.later': { de: 'Weiter in den Hafen', en: 'On into the harbour' },
 
+  // --- The hand-over made without the merchant (edition 8) -----------------------
+  'auftrag.receipt.headline': { de: 'Zur Frist übergeben', en: 'Handed over at the deadline' },
+  'auftrag.receipt.thanks': {
+    de: '„Sie lagen zur Frist hier am Kai — da habe ich die Ladung *{good}* aus *{from}* selbst an Land holen lassen. Haben Sie Dank!“',
+    en: '“You were lying at the quay when the time came — so I had the lot of *{good}* from *{from}* brought ashore myself. Thank you!”',
+  },
+  'auftrag.receipt.paid': {
+    de: 'Gutgeschrieben: Prämie {premium} und Marktpreis {price}',
+    en: 'Credited: premium {premium} and market price {price}',
+  },
+
   // --- The order panel --------------------------------------------------------
   'auftrag.sheet.title': { de: 'Frachtauftrag', en: 'Freight order' },
   'auftrag.sheet.subtitle': { de: 'Ein Posten {good} nach {port}', en: 'One lot of {good} to {port}' },
   'auftrag.sheet.left': { de: 'Noch {duration}', en: '{duration} left' },
+  'auftrag.sheet.lying': {
+    de: 'Sie liegen in {port} — noch {duration} bis zur Frist.',
+    en: 'You are lying at {port} — {duration} until the deadline.',
+  },
+  'auftrag.sheet.onTime': {
+    de: 'Ankunft {eta}, vor der Frist {deadline}.',
+    en: 'Arriving {eta}, before the deadline at {deadline}.',
+  },
+  'auftrag.sheet.tooLate': {
+    de: 'Ankunft {eta} — erst nach der Frist {deadline}.',
+    en: 'Arriving {eta} — only after the deadline at {deadline}.',
+  },
+  'auftrag.sheet.promise': {
+    de: '„Sind Sie zur Frist am Hafen, finde ich Sie schon zur Warenübergabe.“ — der Empfänger in {port}',
+    en: '“If you are in port when the time is up, I will find you for the hand-over.” — the consignee at {port}',
+  },
   'auftrag.sheet.aboard': { de: 'Der Posten ist an Bord.', en: 'The lot is aboard.' },
   'auftrag.sheet.aboardDamaged': {
     de: 'Der Posten ist an Bord, aber beschädigt — ein Viertel der Prämie ist verloren, es sei denn, Sie kaufen einwandfreien Ersatz.',
@@ -148,6 +179,14 @@ export const AUFTRAG = {
   'log.auftragErfuellt': {
     de: '{name} liefert {good} nach {port} — Prämie {premium}.',
     en: '{name} delivers {good} to {port} — premium {premium}.',
+  },
+  'log.auftragErfuellt.frist': {
+    de: 'Zur Frist in {port}: der Empfänger übernimmt von {name} den Posten {good} — Prämie {premium}.',
+    en: 'Deadline at {port}: the consignee takes the lot of {good} from {name} — premium {premium}.',
+  },
+  'log.auftragErfuellt.schluss': {
+    de: 'Zum Saisonschluss in {port}: der Empfänger übernimmt von {name} den Posten {good} — Prämie {premium}.',
+    en: 'At the season’s close in {port}: the consignee takes the lot of {good} from {name} — premium {premium}.',
   },
   'log.auftragVerfallen': {
     de: 'Der Auftrag von {name} ist verfallen: {good} nach {port}. Vertragsstrafe {penalty}.',

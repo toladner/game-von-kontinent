@@ -151,6 +151,23 @@ export interface PlayerState {
   readonly auftrag?: Frachtauftrag | null
   /** The orders the house has taken up and not yet delivered or lost. */
   readonly auftraege?: readonly Frachtauftrag[]
+  /**
+   * Edition 8: orders the consignee took over at the deadline while the
+   * merchant was away, kept to be shown on the quay until the ship sails.
+   */
+  readonly quittungen?: readonly Quittung[]
+}
+
+/** A hand-over made in the merchant's absence, as the consignee reports it. */
+export interface Quittung {
+  readonly id: string
+  readonly goodId: GoodId
+  readonly from: PortId
+  readonly to: PortId
+  readonly deadline: number
+  readonly premium: Money
+  readonly price: Money
+  readonly damaged: boolean
 }
 
 /**

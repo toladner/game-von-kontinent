@@ -214,8 +214,8 @@ describe('Frachtaufträge: taking one up', () => {
 
 describe('Frachtaufträge: the hand-over', () => {
   /** Ada lying at the order's destination with the lot aboard. */
-  function atDestination(seed: string): GameState {
-    const s = act(anOffer(seed), { type: 'acceptAuftrag', by: 'a' }).state
+  function atDestination(seed: string, regeln?: number): GameState {
+    const s = act(anOffer(seed, regeln), { type: 'acceptAuftrag', by: 'a' }).state
     return withShip(s, { nodeId: inHand(s)!.to, voyage: null })
   }
 
@@ -306,13 +306,64 @@ describe('Frachtaufträge: the hand-over', () => {
     }
   })
 
-  it('waits for the merchant once the ship has made port in time', () => {
-    const s = atDestination('rechtzeitig')
+  it('waits for the merchant once the ship has made port in time, before edition 8', () => {
+    const s = atDestination('rechtzeitig', 7)
     const offer = inHand(s)!
     const later = act(s, { type: 'tick', at: offer.deadline + 60_000 }).state
     expect(inHand(later)?.status).toBe('angenommen')
     const done = act(later, { type: 'deliverAuftrag', by: 'a' })
     expect(done.events.some((e) => e.type === 'auftragErfuellt')).toBe(true)
+  })
+
+  describe('edition 8: the consignee comes down to the quay', () => {
+    it('takes the lot at the deadline from a ship lying there, and leaves a receipt', () => {
+      const s = atDestination('frist', REGELSTAND)
+      const offer = inHand(s)!
+      const later = act(s, { type: 'tick', at: offer.deadline + 60_000 })
+      const paid = later.events.find((e) => e.type === 'auftragErfuellt')
+      expect(paid?.type === 'auftragErfuellt' && paid.automatisch).toBe('frist')
+      expect(paid?.type === 'auftragErfuellt' && paid.premium).toBe(offer.premium)
+      expect(strafe(later.events)).toBe(0)
+      expect(inHand(later.state)).toBeUndefined()
+      expect(flagship(ada(later.state)).cargo.some((c) => c.auftrag === offer.id)).toBe(false)
+      expect(ada(later.state).quittungen?.map((q) => q.id)).toEqual([offer.id])
+    })
+
+    it('still charges the penalty when the ship lies there without the lot', () => {
+      const s = atDestination('leer', REGELSTAND)
+      const offer = inHand(s)!
+      const empty = withShip(s, {
+        cargo: flagship(ada(s)).cargo.filter((c) => c.goodId !== offer.goodId),
+      })
+      const later = act(empty, { type: 'tick', at: offer.deadline + 60_000 })
+      expect(later.events.some((e) => e.type === 'auftragVerfallen')).toBe(true)
+      expect(later.events.some((e) => e.type === 'auftragErfuellt')).toBe(false)
+    })
+
+    it('keeps the receipt only until the ship sails', () => {
+      const s = atDestination('quittung', REGELSTAND)
+      const offer = inHand(s)!
+      const later = act(s, { type: 'tick', at: offer.deadline + 60_000 }).state
+      const elsewhere = [...ctx.portsById.keys()].find((p) => p !== offer.to)!
+      const set = act(later, { type: 'setCourse', to: elsewhere, by: 'a' }).state
+      const away = act(set, { type: 'tick', at: flagship(ada(set)).voyage!.departsAt + 1 }).state
+      expect(ada(away).quittungen).toEqual([])
+    })
+
+    it('hands the lot over at the season’s close to a ship lying there', () => {
+      const s = atDestination('schluss', REGELSTAND)
+      const offer = inHand(s)!
+      const closing = { ...s, endsAt: s.now + 60_000 }
+      const end = act(closing, { type: 'tick', at: closing.endsAt })
+      expect(end.state.phase).toBe('over')
+      const paid = end.events.find((e) => e.type === 'auftragErfuellt')
+      expect(paid?.type === 'auftragErfuellt' && paid.automatisch).toBe('schluss')
+      expect(paid?.type === 'auftragErfuellt' && paid.premium).toBe(offer.premium)
+      // The lot went to the consignee, not into the closing sale.
+      const sold = end.events.filter((e) => e.type === 'sold' && e.goodId === offer.goodId)
+      const aboard = flagship(ada(s)).cargo.filter((c) => c.goodId === offer.goodId).length
+      expect(sold.length).toBe(aboard - 1)
+    })
   })
 })
 

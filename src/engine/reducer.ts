@@ -986,6 +986,20 @@ function resolveFinalRun(ctx: EngineContext, draft: Draft, events: GameEvent[]):
     // Every vessel of the house runs for the nearest harbour and sells up.
     for (const start of player.fleet) {
       let portId = portAt(ctx, start.nodeId)
+      // Edition 8: a ship already lying at an order's destination hands the
+      // lot over before the rest is sold off.
+      const lying = atSea(draft as GameState, start) ? null : portId
+      if (draft.config.autoDeliver && lying && start.id === flagship(player).id) {
+        for (const auftrag of player.auftraege ?? []) {
+          if (auftrag.to !== lying) continue
+          const lot = lotForAuftrag(flagship(draft.players[i]!).cargo, auftrag)
+          if (!lot) continue
+          patchPlayer(draft, i, {
+            auftraege: (draft.players[i]!.auftraege ?? []).filter((a) => a.id !== auftrag.id),
+          })
+          handOver(ctx, draft, i, start.id, auftrag, lot, 'schluss', events)
+        }
+      }
 
       if (!portId) {
         const path = pathToNearestPort(ctx, start.nodeId, start.cameFrom)
@@ -1005,7 +1019,8 @@ function resolveFinalRun(ctx: EngineContext, draft: Draft, events: GameEvent[]):
       }
       if (!portId) continue
 
-      for (const item of start.cargo) {
+      const hold = draft.players[i]!.fleet.find((v) => v.id === start.id)!.cargo
+      for (const item of hold) {
         const local = exportsAt(ctx, draft as GameState, portId).includes(item.goodId)
         const price = local
           ? Math.round(item.pricePaid * draft.config.finalRoundGlutSaleRate)
@@ -1347,31 +1362,8 @@ export function applyAction(
       const item = lotForAuftrag(ship.cargo, auftrag)
       if (!item) return reject(state, 'reject.auftragNoLot')
 
-      // The consignee buys the lot at the market and pays the premium on top.
-      const price = quoteSale(ctx, state, item, auftrag.to).price
-      const premium = item.damaged
-        ? Math.round((auftrag.premium * DAMAGED_PREMIUM_RATE) / 1000) * 1000
-        : auftrag.premium
-      draft.bankStock[item.goodId] = (draft.bankStock[item.goodId] ?? 0) + 1
-      patchPlayer(draft, index, {
-        cash: player.cash + price + premium,
-        auftraege: taken.filter((a) => a !== auftrag),
-      })
-      patchVehicle(draft, index, ship.id, {
-        cargo: ship.cargo.filter((c) => c.uid !== item.uid),
-      })
-      events.push({
-        type: 'auftragErfuellt',
-        playerId: player.id,
-        goodId: item.goodId,
-        to: auftrag.to,
-        premium,
-        price,
-        damaged: item.damaged === true,
-      })
-      // Landed, which is the moment a standing Entladegeld is about.
-      const unloaded = draft.players[index]!.fleet.find((v) => v.id === ship.id)
-      if (unloaded) settleStandingCard(ctx, draft, index, unloaded, 'unload', events)
+      patchPlayer(draft, index, { auftraege: taken.filter((a) => a !== auftrag) })
+      handOver(ctx, draft, index, ship.id, auftrag, item, null, events)
       break
     }
 
@@ -1739,8 +1731,9 @@ function applyTick(ctx: EngineContext, state: GameState, at: number): ActionResu
  *
  * An offer goes the moment the ship casts off without having taken it. An
  * order taken up goes when its hour has passed — unless the ship is lying at
- * the destination already, in which case she made it, and the hand-over can
- * wait for the merchant to come ashore.
+ * the destination already, in which case she made it. Since edition 8 the
+ * consignee then comes aboard and takes the lot; before, the hand-over
+ * waited for the merchant to come ashore.
  */
 function lapseAuftraege(ctx: EngineContext, draft: Draft, events: GameEvent[]): void {
   // A notice on the open board comes down when nobody has come for it.
@@ -1763,13 +1756,82 @@ function lapseAuftraege(ctx: EngineContext, draft: Draft, events: GameEvent[]): 
         offer.offen === true && !openBoard(draft as GameState).some((o) => o.id === offer.id)
       if (sailing || gone) patchPlayer(draft, i, { auftrag: null })
     }
+    // A receipt is for the quay it was made on.
+    if (sailing && (player.quittungen ?? []).length > 0) patchPlayer(draft, i, { quittungen: [] })
     const taken = player.auftraege ?? []
     const here = sailing ? null : portAt(ctx, ship.nodeId)
-    const late = taken.filter((a) => draft.now > a.deadline && a.to !== here)
-    if (late.length === 0) continue
-    patchPlayer(draft, i, { auftraege: taken.filter((a) => !late.includes(a)) })
-    for (const auftrag of late) failAuftrag(ctx, draft, i, auftrag, false, events)
+    const due = taken.filter((a) => draft.now > a.deadline)
+    if (due.length === 0) continue
+    const waiting = draft.config.autoDeliver ? [] : due.filter((a) => a.to === here)
+    const settled = due.filter((a) => !waiting.includes(a))
+    patchPlayer(draft, i, { auftraege: taken.filter((a) => !settled.includes(a)) })
+    for (const auftrag of settled) {
+      const lot =
+        auftrag.to === here ? lotForAuftrag(flagship(draft.players[i]!).cargo, auftrag) : undefined
+      if (lot) handOver(ctx, draft, i, ship.id, auftrag, lot, 'frist', events)
+      else failAuftrag(ctx, draft, i, auftrag, false, events)
+    }
   }
+}
+
+/**
+ * The consignee buys the lot at the market and pays the premium on top — a
+ * quarter less if the lot met the weather. The order is already off the
+ * house's books; `automatisch` says the merchant was not there to see it.
+ */
+function handOver(
+  ctx: EngineContext,
+  draft: Draft,
+  index: number,
+  shipId: string,
+  auftrag: Frachtauftrag,
+  item: CargoItem,
+  automatisch: 'frist' | 'schluss' | null,
+  events: GameEvent[],
+): void {
+  const player = draft.players[index]!
+  const price = quoteSale(ctx, draft as GameState, item, auftrag.to).price
+  const premium = item.damaged
+    ? Math.round((auftrag.premium * DAMAGED_PREMIUM_RATE) / 1000) * 1000
+    : auftrag.premium
+  draft.bankStock[item.goodId] = (draft.bankStock[item.goodId] ?? 0) + 1
+  patchPlayer(draft, index, {
+    cash: player.cash + price + premium,
+    // Kept for the quay to show when the merchant next comes ashore. The
+    // season's close needs no receipt: the final reckoning is one.
+    ...(automatisch === 'frist'
+      ? {
+          quittungen: [
+            ...(player.quittungen ?? []),
+            {
+              id: auftrag.id,
+              goodId: item.goodId,
+              from: auftrag.from,
+              to: auftrag.to,
+              deadline: auftrag.deadline,
+              premium,
+              price,
+              damaged: item.damaged === true,
+            },
+          ],
+        }
+      : {}),
+  })
+  const ship = player.fleet.find((v) => v.id === shipId)!
+  patchVehicle(draft, index, shipId, { cargo: ship.cargo.filter((c) => c.uid !== item.uid) })
+  events.push({
+    type: 'auftragErfuellt',
+    playerId: player.id,
+    goodId: item.goodId,
+    to: auftrag.to,
+    premium,
+    price,
+    damaged: item.damaged === true,
+    ...(automatisch ? { automatisch } : {}),
+  })
+  // Landed, which is the moment a standing Entladegeld is about.
+  const unloaded = draft.players[index]!.fleet.find((v) => v.id === shipId)
+  if (unloaded) settleStandingCard(ctx, draft, index, unloaded, 'unload', events)
 }
 
 /**
@@ -2182,6 +2244,7 @@ function applyAdoptRules(
     turnInPort: stand.turnInPort,
     manyOrders: stand.manyOrders,
     openBoardSize: stand.openBoardSize,
+    autoDeliver: stand.autoDeliver,
   }
   draft.deck = draft.deck.map(swap)
   // The card still standing over the market keeps its place too, so a notice

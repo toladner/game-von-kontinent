@@ -26,7 +26,16 @@ import { goodOf, portOf } from '@engine/context'
 import type { EngineContext } from '@engine/context'
 import { flagship, type GameState, type PlayerState, type VehicleInstance } from '@engine/state'
 import { Warenkarte } from './Cards'
-import { AuftragDeliverySheet, AuftragOfferSheet, OpenNotice, OrdersBound } from './Auftrag'
+import {
+  AuftragDeliverySheet,
+  AuftragOfferSheet,
+  AuftragReceiptSheet,
+  markReceiptSeen,
+  OpenNotice,
+  OrdersBound,
+  receiptsSeen,
+  receiptUnseen,
+} from './Auftrag'
 import { CargoHold } from './Cargo'
 import { Emph } from './Emph'
 import { Portrait } from './Portrait'
@@ -211,6 +220,8 @@ export function PortSheet({
   const [confirmEmpty, setConfirmEmpty] = useState(false)
   /** Consignees told "not yet": the walk goes on without the hand-over. */
   const [later, setLater] = useState<readonly string[]>([])
+  /** Hand-overs made in the merchant's absence that have been read. */
+  const [seenReceipts, setSeenReceipts] = useState(receiptsSeen)
   /** A lot meant for the order, tapped once: the next tap sells it. */
   const [confirmSell, setConfirmSell] = useState<string | null>(null)
   const offer = player.auftrag ?? null
@@ -252,6 +263,20 @@ export function PortSheet({
     onSnap,
   }
   if (!following) {
+    // What happened at the deadline while nobody was looking comes first.
+    const receipt = (player.quittungen ?? []).find(
+      (q) => q.to === portId && receiptUnseen(q, seenReceipts),
+    )
+    if (receipt) {
+      return (
+        <AuftragReceiptSheet
+          ctx={ctx}
+          receipt={receipt}
+          {...page}
+          onDone={() => setSeenReceipts(markReceiptSeen(receipt))}
+        />
+      )
+    }
     // One consignee at a time, when more than one is waiting here.
     const due = inHand.find((a) => a.to === portId && !later.includes(a.id))
     if (due && onDeliverAuftrag) {

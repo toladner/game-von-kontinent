@@ -111,6 +111,7 @@ export function createGame(ctx: EngineContext, options: NewGameOptions = {}): Ga
     turnInPort: stand.turnInPort,
     manyOrders: stand.manyOrders,
     openBoardSize: stand.openBoardSize,
+    autoDeliver: stand.autoDeliver,
     ...(options.totalRounds ? { totalRounds: options.totalRounds } : {}),
     ...(options.startingCapital ? { startingCapital: options.startingCapital } : {}),
     ...(options.travel ? { travel: options.travel } : {}),

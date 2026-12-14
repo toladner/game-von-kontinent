@@ -500,12 +500,19 @@ function describe(
       )
     case 'auftragErfuellt':
       return line(
-        say('log.auftragErfuellt', {
+        say(
+          event.automatisch === 'frist'
+            ? 'log.auftragErfuellt.frist'
+            : event.automatisch === 'schluss'
+              ? 'log.auftragErfuellt.schluss'
+              : 'log.auftragErfuellt',
+          {
           name: nameOf(event.playerId),
           good: goodOf(event.goodId),
           port: portOf(event.to),
           premium: money(event.premium),
-        }),
+          },
+        ),
         'gut',
       )
     case 'auftragVerfallen':

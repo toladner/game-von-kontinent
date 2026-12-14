@@ -261,6 +261,11 @@ export type GameEvent =
       readonly price: Money
       /** The lot handed over had met the weather, and the premium was cut. */
       readonly damaged: boolean
+      /**
+       * Edition 8: taken by the consignee without the merchant — at the
+       * deadline, or at the season's close.
+       */
+      readonly automatisch?: 'frist' | 'schluss'
     }
   /** The hour passed with the order undelivered, or the house gave it up. */
   | {
