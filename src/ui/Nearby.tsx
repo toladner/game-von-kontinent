@@ -122,7 +122,7 @@ export function Nearby({
               key={`p${c.id}`}
               type="button"
               onClick={() => onShowPort!(c.id)}
-              className="flex items-center gap-1 rounded-full border border-black/20 px-2 py-0.5 text-[12px]"
+              className="flex min-h-7 items-center gap-1 rounded-full border border-black/20 px-2 text-[12px]"
             >
               <span className="size-2 rounded-full border-[1.5px] border-current" aria-hidden />
               {named(port)[locale]}
@@ -136,7 +136,7 @@ export function Nearby({
             key={`s${c.id}`}
             type="button"
             onClick={() => onShowPlayer!(c.id)}
-            className="flex items-center gap-1 rounded-full border border-black/20 px-2 py-0.5 text-[12px]"
+            className="flex min-h-7 items-center gap-1 rounded-full border border-black/20 px-2 text-[12px]"
           >
             <span className="size-2 rounded-full" style={{ background: ink }} aria-hidden />
             {p.name}
