@@ -37,6 +37,7 @@ import {
   receiptUnseen,
 } from './Auftrag'
 import { CargoHold } from './Cargo'
+import { Nearby, portsNear, shipsNear } from './Nearby'
 import { Emph } from './Emph'
 import { Portrait } from './Portrait'
 import { Sheet, Tabs, type SheetSnap } from './Sheet'
@@ -829,6 +830,8 @@ export function PortPreviewSheet({
   onSnap,
   onSetCourse,
   onShowPlayer,
+  onShowPort,
+  now,
 }: {
   ctx: EngineContext
   state: GameState
@@ -840,6 +843,10 @@ export function PortPreviewSheet({
   onSetCourse?: (portId: string) => void
   /** To another house's page, from its order or its ship alongside. */
   onShowPlayer?: (playerId: string) => void
+  /** To a neighbouring harbour's card. */
+  onShowPort?: (portId: string) => void
+  /** The clock the plan is drawn at, for where the ships at sea are. */
+  now?: number
 }) {
   const T = useT()
   const { t, tn, num, locale } = T
@@ -914,6 +921,15 @@ export function PortPreviewSheet({
       />
 
       <Alongside state={state} portId={portId} viewerId={player.id} onShowPlayer={onShowPlayer} />
+
+      <Nearby
+        ctx={ctx}
+        state={state}
+        ports={portsNear(ctx, port, portId)}
+        ships={shipsNear(ctx, state, port, now || state.now)}
+        onShowPort={onShowPort}
+        onShowPlayer={onShowPlayer}
+      />
 
       {!here && (
         <div className="mb-3">

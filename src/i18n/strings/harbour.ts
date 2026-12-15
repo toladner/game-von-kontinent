@@ -157,5 +157,6 @@ export const HARBOUR = {
   },
   'preview.exports': { de: 'Führt aus', en: 'Exports' },
   'preview.alongside': { de: 'Im Hafen liegen', en: 'Lying here' },
+  'nearby.title': { de: 'In der Nähe', en: 'Nearby' },
   'preview.exportsNone': { de: 'Von hier geht nichts hinaus.', en: 'Nothing goes out from here.' },
 } satisfies Catalog

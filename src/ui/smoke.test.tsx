@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, beforeEach, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import App from '@app/App'
 import { isNoteworthy, PLAYER_COLORS, useGame } from '@app/store'
 import { buyOffers, legalSteps, portAt, routeTo } from '@engine/selectors'
@@ -13,6 +13,7 @@ import { CLASSIC_PACK } from '@content/maps/classic'
 import { KonjunkturSlip } from './Cards'
 import { HouseBadge } from './GameScreen'
 import { PortPreviewSheet } from './PortPanel'
+import { portsNear } from './Nearby'
 
 /**
  * A stand-in for looking at the thing: boots the real app, walks the real
@@ -611,6 +612,37 @@ describe('the set course on the plan', () => {
     expect(after.destination).toBe(elsewhere)
     expect(after.route[0]).toBe(under.route[0])
     expect(after.legArrivesAt).toBe(under.legArrivesAt)
+  })
+})
+
+describe('what lies round about', () => {
+  it('names the neighbouring harbours on a harbour card, a tap away', () => {
+    act(() => useGame.getState().begin(['Ada', 'Bo'], { totalRounds: 20, seed: 'nah' }))
+    const { ctx } = useGame.getState()
+    const state = useGame.getState().state!
+    const portId = [...ctx.portsById.keys()].find(
+      (id) => portsNear(ctx, ctx.portsById.get(id)!, id).length > 1,
+    )!
+    const near = portsNear(ctx, ctx.portsById.get(portId)!, portId)
+    const asked: string[] = []
+    cleanup()
+    render(
+      <PortPreviewSheet
+        ctx={ctx}
+        state={state}
+        player={state.players[0]!}
+        portId={portId}
+        snap="full"
+        onSnap={() => {}}
+        onShowPort={(p) => asked.push(p)}
+      />,
+    )
+    const chips = within(screen.getByTestId('nearby')).getAllByRole('button')
+    expect(chips).toHaveLength(near.length)
+    act(() => {
+      fireEvent.click(chips[0]!)
+    })
+    expect(asked).toEqual([near[0]])
   })
 })
 

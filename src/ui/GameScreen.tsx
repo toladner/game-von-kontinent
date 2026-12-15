@@ -33,6 +33,7 @@ import {
 import { konjunkturOutcome, type HarbourStep } from '@engine/advice'
 import { AnchorGlyph, GearGlyph, NewsGlyph } from './Glyphs'
 import { Emph } from './Emph'
+import { Nearby, portsNear, shipsNear, vesselAt } from './Nearby'
 import type { GameEvent } from '@engine/actions'
 import {
   cargoValue,
@@ -583,6 +584,8 @@ export function GameScreen() {
           you={shown.id === player.id && seated}
           viewerId={seated ? player.id : null}
           onShowPlayer={showPlayer}
+          onShowPort={showPort}
+          now={now || state.now}
           snap={snap}
           onSnap={close}
         />
@@ -656,6 +659,8 @@ export function GameScreen() {
               : undefined
           }
           onShowPlayer={showPlayer}
+          onShowPort={showPort}
+          now={now || state.now}
         />
       )}
 
@@ -1270,6 +1275,8 @@ function KontorSheet({
   you,
   viewerId,
   onShowPlayer,
+  onShowPort,
+  now,
   snap,
   onSnap,
 }: {
@@ -1281,6 +1288,10 @@ function KontorSheet({
   you: boolean
   viewerId: string | null
   onShowPlayer: (playerId: string) => void
+  /** To a harbour's card, from the ones she is passing. */
+  onShowPort: (portId: string) => void
+  /** The clock the plan is drawn at, for where the ship has got to. */
+  now: number
   snap: SheetSnap
   onSnap: (s: SheetSnap) => void
 }) {
@@ -1290,6 +1301,9 @@ function KontorSheet({
   const color = PLAYER_COLORS[player.colorIndex % PLAYER_COLORS.length]!
   const worth = useCountUp(netWorth(player))
   const report = useMemo(() => marketReport(ctx, state, player, 6), [ctx, player])
+  // A ship passing a harbour is drawn over it: the harbour is a tap away here.
+  const ship = flagship(player)
+  const at = ship.hidden ? null : vesselAt(ctx, ship, now)
 
   return (
     <Sheet
@@ -1313,6 +1327,16 @@ function KontorSheet({
       {tab === 'kasse' && (
         <div className="anim-fade" key={player.id}>
           {!you && <Whereabouts ctx={ctx} state={state} player={player} />}
+          {at && (
+            <Nearby
+              ctx={ctx}
+              state={state}
+              ports={portsNear(ctx, at)}
+              ships={shipsNear(ctx, state, at, now, player.id)}
+              onShowPort={onShowPort}
+              onShowPlayer={onShowPlayer}
+            />
+          )}
           <dl className="teletype space-y-1 text-[13px]">
             <Row label={t('kontor.cash')} value={formatMoney(player.cash)} />
             <Row label={t('kontor.goodsValue')} value={formatMoney(cargoValue(player))} />
