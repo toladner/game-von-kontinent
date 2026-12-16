@@ -6,6 +6,7 @@ import { ShareRow } from './Lobby'
 import { StepOptionen } from './Setup'
 import { optionsOf, settingsOf, type GameOptions } from '@app/options'
 import { useGame, type NetState } from '@app/store'
+import { endTour, openHandbook, startTour } from '@app/help'
 import { REGELSTAND } from '@engine/regeln'
 import type { GameState } from '@engine/state'
 import { useLocaleStore, useT } from '@app/locale'
@@ -47,6 +48,8 @@ export function SettingsSheet({
   const [adopting, setAdopting] = useState(false)
   const [ordering, setOrdering] = useState(false)
   const reconfigure = useGame((s) => s.reconfigure)
+  const practice = useGame((s) => s.practice)
+  const practiceReturn = useGame((s) => s.practiceReturn)
   const dispatch = useGame((s) => s.dispatch)
   const realtime = state.config.travel === 'echtzeit'
   const isHost = net !== null && net.playerId === state.hostId
@@ -65,6 +68,32 @@ export function SettingsSheet({
 
       <Group title={t('ui.typeface')}>
         <TypefacePicker />
+      </Group>
+
+      {/* Near the top: somebody opening the settings in the middle of a
+          game to find out how something works should not have to scroll
+          past the fonts to get there. */}
+      <Group title={t('hb.title')}>
+        <div data-tour="tour-settings">
+          <button className="btn w-full" onClick={openHandbook}>
+            {t('hb.open')}
+          </button>
+          {practice ? (
+            <>
+              <button className="btn btn-primary mt-3 w-full" onClick={endTour}>
+                {t(practiceReturn === 'title' ? 'tour.end' : 'tour.endBack')}
+              </button>
+              <p className="text-ink-faint mt-1.5 text-[12px] leading-snug">{t('tour.settingsNote')}</p>
+            </>
+          ) : (
+            <>
+              <button className="btn mt-3 w-full" onClick={startTour}>
+                {t('tour.start')}
+              </button>
+              <p className="text-ink-faint mt-1.5 text-[12px] leading-snug">{t('tour.fromGame')}</p>
+            </>
+          )}
+        </div>
       </Group>
 
       <Group title={t('settings.notices')}>

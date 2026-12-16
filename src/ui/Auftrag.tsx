@@ -82,7 +82,7 @@ export function AuftragSlip({
   const aboard = offered || shippersLotAboard(player, auftrag)
 
   return (
-    <div className="paper-card rounded-[2px] px-3 py-2.5 text-left">
+    <div className="paper-card rounded-[2px] px-3 py-2.5 text-left" data-tour="offer-slip">
       <div className="flex items-center gap-2.5">
         <GoodIcon goodId={good.id} size={38} />
         <div className="min-w-0 flex-1">
@@ -101,7 +101,10 @@ export function AuftragSlip({
         </div>
       </div>
 
-      <dl className="teletype mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 border-t border-black/15 pt-2 text-[13px]">
+      <dl
+        className="teletype mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 border-t border-black/15 pt-2 text-[13px]"
+        data-tour="offer-terms"
+      >
         <dt>{t('auftrag.slip.win')}</dt>
         <dd className="text-press tnum text-right font-bold">
           +{num(auftrag.premium + market)}
@@ -187,7 +190,7 @@ export function AuftragOfferSheet({
           <button className="btn flex-1 text-base" onClick={onDecline}>
             {t('auftrag.offer.decline')}
           </button>
-          <button className="btn btn-primary flex-[2] text-base" onClick={onAccept}>
+          <button className="btn btn-primary flex-[2] text-base" onClick={onAccept} data-tour="offer-accept">
             {t('auftrag.offer.accept')}
           </button>
         </div>
@@ -201,7 +204,7 @@ export function AuftragOfferSheet({
         {auftrag.offen && (
           <p className="smallcaps text-ink-soft mt-0.5 text-[11px]">{t('auftrag.offer.open')}</p>
         )}
-        <div className="paper-slip mx-auto mt-2 max-w-sm rounded-sm px-3.5 py-2.5">
+        <div className="paper-slip mx-auto mt-2 max-w-sm rounded-sm px-3.5 py-2.5" data-tour="offer-ask">
           <p className="text-press text-[15px] leading-relaxed font-semibold">
             <Emph
               text={t('auftrag.offer.ask', {
@@ -222,6 +225,7 @@ export function AuftragOfferSheet({
           <button
             className="btn btn-sm mt-2.5 w-full max-w-sm text-[14px]"
             onClick={() => onShowOnMap(auftrag.to)}
+            data-tour="offer-map"
           >
             {t('auftrag.offer.showMap', { port: named(to)[locale] })}
           </button>

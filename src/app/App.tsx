@@ -4,6 +4,8 @@ import { useT } from '@app/locale'
 import { Setup } from '@ui/Setup'
 import { Lobby } from '@ui/Lobby'
 import { GameScreen } from '@ui/GameScreen'
+import { Handbook } from '@ui/Handbook'
+import { Tour } from '@ui/Tour'
 import { useGame } from './store'
 import type { ConnectionStatus } from './net'
 
@@ -11,6 +13,10 @@ export default function App() {
   return (
     <ErrorBoundary>
       <Screen />
+      {/* Above every screen: the Kapitän can be called from the title page,
+          the quay and the table alike. */}
+      <Tour />
+      <Handbook />
     </ErrorBoundary>
   )
 }

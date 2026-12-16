@@ -47,7 +47,7 @@ export const PACK_ENTRIES: readonly PackEntry[] = [
     id: 'rund',
     label: { de: 'Rund um die Welt', en: 'Round the world' },
     blurb: {
-      de: 'Die ganze Welt, aber ohne Rand: über den Pazifik geht es weiter, von Japan nach Kalifornien, von Sydney nach San Francisco. Der Plan läßt sich endlos seitwärts schieben.',
+      de: 'Die ganze Welt, aber ohne Rand: über den Pazifik geht es weiter, von Japan nach Kalifornien, von Sydney nach San Francisco. Die Karte läßt sich endlos seitwärts schieben.',
       en: 'The whole world, with no edge: the Pacific runs on, Japan to California, Sydney to San Francisco. The plan scrolls sideways without end.',
     },
     pack: RUND_PACK,

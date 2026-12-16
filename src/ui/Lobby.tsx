@@ -6,6 +6,7 @@ import { PLAYER_COLORS, playerLabel, useGame, type LogLine } from '@app/store'
 import type { PlayerState } from '@engine/state'
 import { optionsOf, settingsOf, type GameOptions } from '@app/options'
 import { useT } from '@app/locale'
+import { openHandbook } from '@app/help'
 
 /**
  * The quayside before departure: who has arrived, and the code that brings
@@ -335,6 +336,9 @@ export function Lobby() {
                   up is the ✕ beside the table in the list. */}
               <button className="btn" onClick={leave}>
                 {t('lobby.leave')}
+              </button>
+              <button className="btn" onClick={openHandbook}>
+                {t('hb.open')}
               </button>
               {isHost ? (
                 <button

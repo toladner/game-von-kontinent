@@ -241,7 +241,7 @@ export function PortSheet({
         subtitle={country && named(country)[locale]}
         accent={color.ink}
         footer={
-          <button className="btn btn-primary w-full text-base" onClick={onEnter}>
+          <button className="btn btn-primary w-full text-base" onClick={onEnter} data-tour="ashore">
             {t('port.enter')}
           </button>
         }
@@ -425,7 +425,7 @@ export function PortSheet({
           {quotes.length === 0 ? (
             <Empty>{t('port.sell.holdEmpty')}</Empty>
           ) : (
-            <div className="stagger space-y-2">
+            <div className="stagger space-y-2" data-tour="cargo">
               {quotes.map((q) => {
                 const elsewhere = sellDestinations(ctx, state, player, q.item, 2)
                 // Asked for: a lot the order needs is marked plainly, and
@@ -436,7 +436,11 @@ export function PortSheet({
                   inHand.find((a) => a.goodId === q.item.goodId)
                 const asking = reserved && confirmSell === q.item.uid
                 return (
-                  <div key={q.item.uid} className="flex items-start gap-2">
+                  <div
+                    key={q.item.uid}
+                    className="flex items-start gap-2"
+                    data-tour={reserved ? 'order-lot' : undefined}
+                  >
                     <div className="min-w-0 flex-1">
                       {reserved && (
                         <p className="text-rot smallcaps mb-1 flex items-center gap-1.5 text-[11px] font-bold tracking-wide">
@@ -504,7 +508,7 @@ export function PortSheet({
 
       {tab === 'kaufen' && (
         <div className="anim-fade">
-          <div className="stagger space-y-2">
+          <div className="stagger space-y-2" data-tour="offers">
             {offers.map((offer) => {
               const good = goodOf(ctx, offer.goodId)
               const short = good.buy - player.cash
@@ -623,6 +627,7 @@ function GuideNote({ guide, stage }: { guide: HarbourCharacter; stage: Stage }) 
       className={`paper-slip anim-fade mb-3 flex items-start gap-2.5 rounded-sm px-2.5 py-2.5 ${
         stage.urgency === 'dringend' ? 'ring-2 ring-[#12452f]/45' : ''
       }`}
+      data-tour="guide"
     >
       <Portrait traits={guide.portrait} size={44} />
       <div className="min-w-0 flex-1">
@@ -748,6 +753,7 @@ export function MarketReport({
                   type="button"
                   className="btn btn-sm btn-primary flex-1 text-[13px]"
                   onClick={() => onSetCourse(d.portId)}
+                  data-tour="report-course"
                 >
                   {t('report.setCourse', { port: d.name })}
                 </button>
@@ -898,7 +904,11 @@ export function PortPreviewSheet({
         ) : bound ? (
           <p className="text-ink-soft py-1 text-center text-[13px]">{t('preview.alreadyBound')}</p>
         ) : onSetCourse && route.length > 0 ? (
-          <button className="btn btn-primary w-full text-base" onClick={() => onSetCourse(portId)}>
+          <button
+            className="btn btn-primary w-full text-base"
+            onClick={() => onSetCourse(portId)}
+            data-tour="preview-course"
+          >
             {t(sailing ? 'preview.changeCourse' : 'preview.setCourse', { port: named(port) })}
           </button>
         ) : (

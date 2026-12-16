@@ -6,6 +6,8 @@ import { hasSeatAt } from '@app/net'
 import { keepUpToDate } from '@app/updates'
 import { watchInstall } from '@app/install'
 import { applyTypeface, useTypefaceStore } from '@app/typeface'
+import { hasChosenLocale, useLocaleStore } from '@app/locale'
+import { startTour } from '@app/help'
 import '@fontsource-variable/hanken-grotesk/wght.css'
 import '@fontsource-variable/hanken-grotesk/wght-italic.css'
 import './index.css'
@@ -38,9 +40,24 @@ applyTypeface(useTypefaceStore.getState().typeface)
  * later does not put the player in front of that form after all.
  */
 const invitation = location.hash.match(/partie=([A-Za-z0-9]{3,8})/)?.[1]?.toUpperCase() ?? null
-useGame.getState().restore(invitation)
-if (invitation && hasSeatAt(invitation)) {
-  history.replaceState(null, '', location.pathname + location.search)
+
+/*
+ * /tutorial goes straight out on the tutorial — a link to hand somebody who
+ * has never played. In whichever language this device already reads, and in
+ * the original's where it has never been asked. The table this device sits
+ * at, if any, is left standing for the end of the practice to go back to.
+ * The address is put back to the root, so a reload is the game and not a
+ * second practice.
+ */
+if (/^\/tutorial\/?$/i.test(location.pathname)) {
+  history.replaceState(null, '', '/' + location.search)
+  if (!hasChosenLocale()) useLocaleStore.getState().setLocale('de')
+  startTour()
+} else {
+  useGame.getState().restore(invitation)
+  if (invitation && hasSeatAt(invitation)) {
+    history.replaceState(null, '', location.pathname + location.search)
+  }
 }
 
 createRoot(root).render(

@@ -74,6 +74,7 @@ export function PlayerHUD({
     <button
       onClick={onOpen}
       className="paper anim-rise pointer-events-auto flex min-w-0 max-w-[min(78vw,22rem)] shrink items-center gap-2.5 rounded-lg border-l-4 py-2 pr-3 pl-2.5 text-left shadow-lg"
+      data-tour="house"
       style={{ borderLeftColor: color.ink }}
       aria-label={t('game.house.aria', {
         place: rank !== null ? t('game.house.place', { rank }) : '',

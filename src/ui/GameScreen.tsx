@@ -47,6 +47,7 @@ import { clockText, durationText, roughDuration, untilText, useNow } from './use
 import { useArrivalNotice } from './useArrivalNotice'
 import { PLAYER_COLORS as COLORS } from '@app/store'
 import { useT } from '@app/locale'
+import { useHelp } from '@app/help'
 import { bcp47, named, type Locale } from '@i18n/locale'
 import { t as translate } from '@i18n'
 
@@ -80,6 +81,8 @@ export function GameScreen() {
   const acting = useGame((s) => s.acting())
   const setActing = useGame((s) => s.setActing)
   const net = useGame((s) => s.net)
+  // At the practice table the other house sails itself; its helm is not ours.
+  const practice = useGame((s) => s.practice)
   const myTurn = useGame((s) => s.myTurn())
   const focus = useGame((s) => s.focus)
   const announceFocus = useGame((s) => s.announceFocus)
@@ -105,6 +108,10 @@ export function GameScreen() {
   const targets = state.phase === 'move' ? legalSteps(ctx, player) : []
 
   const [kind, setKind] = useState<SheetKind>(null)
+  // The tutorial waits on sheets being opened, and cannot see them otherwise.
+  useEffect(() => {
+    useHelp.setState({ sheet: kind })
+  }, [kind])
   const [snap, setSnap] = useState<SheetSnap>('peek')
   const [pigeonFor, setPigeonFor] = useState<string | null>(null)
   const [greeting, setGreeting] = useState(true)
@@ -328,6 +335,7 @@ export function GameScreen() {
           knapp nicht, werden beide eine Spur kleiner; reicht er gar nicht,
           klappt das Handelshaus auf sein Bildnis ein. */}
       <HeaderRow
+        railOpen={kind !== null}
         left={(tight) =>
           !seated ? (
             <div className="paper anim-rise pointer-events-auto max-w-[16rem] rounded-lg px-3 py-2 shadow-lg">
@@ -372,6 +380,7 @@ export function GameScreen() {
                     : t('strip.news')
               }
               onOpen={() => open('nachrichten')}
+              tour="news"
             >
               <NewsGlyph />
               {unreadWire > 0 ? (
@@ -397,6 +406,7 @@ export function GameScreen() {
                   setAuftragId(inHand[0]!.id)
                   open('auftrag')
                 }}
+                tour="orders"
               >
                 <SealGlyph />
                 <span className="tnum text-[12px] leading-none font-bold">
@@ -431,6 +441,7 @@ export function GameScreen() {
                     : tn('strip.fleet', player.fleet.length)
                 }
                 onOpen={() => open('flotte')}
+                tour="fleet"
               >
                 <AnchorGlyph />
                 <span className="tnum text-base leading-none font-bold">{player.fleet.length}</span>
@@ -442,7 +453,7 @@ export function GameScreen() {
               </Cell>
             )}
 
-            <Cell label={t('strip.settings')} onOpen={() => open('einstellungen')}>
+            <Cell label={t('strip.settings')} onOpen={() => open('einstellungen')} tour="settings">
               <GearGlyph />
             </Cell>
           </div>
@@ -458,7 +469,7 @@ export function GameScreen() {
           className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 px-4 lg:right-[400px]"
           style={{ paddingBottom: 'calc(var(--safe-b) + 1rem)' }}
         >
-          {realtime && !net && state.players.length > 1 && (
+          {realtime && !net && !practice && state.players.length > 1 && (
             <HelmSwitcher players={state.players} current={player.id} onPick={setActing} />
           )}
           {realtime ? (
@@ -756,6 +767,7 @@ export function HouseBadge({ player, rank, onOpen }: ComponentProps<typeof Playe
         cash: num(player.cash),
       })}
       className="paper anim-rise pointer-events-auto grid h-12 w-12 place-items-center rounded-full border-2 shadow-lg"
+      data-tour="house"
       style={{ borderColor: color.ink }}
     >
       <Portrait traits={player.persona.portrait} size={36} />
@@ -789,10 +801,17 @@ export function HouseBadge({ player, rank, onOpen }: ComponentProps<typeof Playe
  */
 function HeaderRow({
   left,
+  railOpen,
   children,
 }: {
   /** Das Handelshaus, das erfährt, ob noch Platz für die volle Karte ist. */
   left: (tight: boolean) => ReactNode
+  /**
+   * Ein Blatt steht offen. Auf breiten Schirmen ist es eine Schiene am
+   * rechten Rand, die sonst die Leiste mit Uhr und Zahnrad zudeckt; die
+   * Kopfzeile rückt dann neben sie.
+   */
+  railOpen: boolean
   children: ReactNode
 }) {
   const room = useRef<HTMLDivElement>(null)
@@ -834,7 +853,7 @@ function HeaderRow({
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-0 z-20 px-3"
+      className={`pointer-events-none absolute inset-x-0 top-0 z-20 px-3 ${railOpen ? 'lg:right-[400px]' : ''}`}
       style={{ paddingTop: 'calc(var(--safe-t) + 0.6rem)' }}
     >
       <div ref={room}>
@@ -871,16 +890,20 @@ function HeaderRow({
 function Cell({
   label,
   onOpen,
+  tour,
   children,
 }: {
   label: string
   onOpen: () => void
+  /** What the tutorial calls this cell when it points at it. */
+  tour?: string
   children: React.ReactNode
 }) {
   return (
     <button
       onClick={onOpen}
       aria-label={label}
+      data-tour={tour}
       className="flex flex-1 items-center justify-center gap-1.5 px-2.5 py-2 transition-colors hover:bg-black/5"
     >
       {children}
@@ -915,6 +938,7 @@ function MarketCell({ percent, onOpen }: { percent: number; onOpen: () => void }
             })
       }
       className={`flex flex-1 items-center justify-center px-2.5 py-2 transition-colors hover:bg-black/5 ${tone}`}
+      data-tour="market"
     >
       <span className="tnum text-[13px] leading-none font-bold">
         {percent === 0 ? '±' : percent > 0 ? '+' : '−'}
@@ -1035,6 +1059,7 @@ function ClockCell({
         closing ? 'text-rot' : ''
       }`}
       aria-label={t('game.season.aria', { left: durationText(left) })}
+      data-tour="season"
     >
       <span className="smallcaps text-[10px]">{t('game.season')}</span>
       <span className="tnum text-base leading-none font-bold">{roughDuration(left)}</span>
@@ -1116,6 +1141,7 @@ function RealtimeBar({
         onClick={() => onShowPort(voyage.destination)}
         aria-label={t('game.showOnPlan', { port: destination })}
         className="paper flex items-center gap-3 rounded-xl px-4 py-2.5 text-left shadow-xl transition-colors hover:bg-black/5"
+        data-tour="voyage"
       >
         <span className={`text-2xl ${loading ? 'opacity-60' : ''}`} aria-hidden>
           {loading ? '🏗' : '⛴'}
@@ -1139,7 +1165,7 @@ function RealtimeBar({
 
   return wrap(
     <div className="paper flex items-center gap-3 rounded-xl px-3 py-2 shadow-xl">
-      <button className="btn btn-primary" onClick={onOpenPort}>
+      <button className="btn btn-primary" onClick={onOpenPort} data-tour="harbour">
         {t('game.harbour')}
       </button>
       <p className="text-ink-soft max-w-[10rem] text-[11px] leading-snug">

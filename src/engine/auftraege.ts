@@ -142,6 +142,37 @@ export function auftragOnArrival(
   }
 }
 
+/**
+ * The order a shipper here would offer if asked outright: no roll, and no
+ * grace for the first harbours. Only the tutorial asks, because it
+ * has to show an order and cannot wait a day for the dice to bring one.
+ */
+export function auftragFor(
+  ctx: EngineContext,
+  state: GameState,
+  player: PlayerState,
+  portId: PortId,
+): Frachtauftrag | null {
+  const ship = flagship(player)
+  const rng = seedFrom(`tutorial:${state.rng.s}:${player.id}:${portId}`)
+  for (const goodId of exportsAt(ctx, state, portId)) {
+    if ((state.bankStock[goodId] ?? 0) === 0) continue
+    const bound = boundFor(ctx, state, ship, portId, goodId, rng)
+    if (!bound) continue
+    return {
+      id: `${player.id}:tutorial:${portId}`,
+      goodId,
+      from: portId,
+      to: bound.to,
+      premium: bound.premium,
+      sailingMs: bound.sailingMs,
+      deadline: deadlineFor(state, bound.sailingMs),
+      status: 'angeboten',
+    }
+  }
+  return null
+}
+
 /** Twice the ordinary voyage from now, and never after the season closes. */
 function deadlineFor(state: GameState, sailingMs: number): number {
   return state.endsAt > 0

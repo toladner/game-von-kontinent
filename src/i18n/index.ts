@@ -6,6 +6,7 @@ import { CARDS } from './strings/cards'
 import { FLEET } from './strings/fleet'
 import { GAME } from './strings/game'
 import { HARBOUR } from './strings/harbour'
+import { HELP } from './strings/help'
 import { LOBBY } from './strings/lobby'
 import { LOG } from './strings/log'
 import { NOTIFY } from './strings/notify'
@@ -38,6 +39,7 @@ export const STRINGS = {
   ...FLEET,
   ...GAME,
   ...HARBOUR,
+  ...HELP,
   ...LOBBY,
   ...SETUP,
   ...UI,

@@ -545,7 +545,7 @@ describe('the set course on the plan', () => {
     const name = useGame.getState().ctx.portsById.get(to)!.name
     expect(marked()).toBe(0)
 
-    const strip = screen.getByRole('button', { name: `${name} auf dem Plan zeigen` })
+    const strip = screen.getByRole('button', { name: `${name} auf der Karte zeigen` })
     act(() => {
       fireEvent.click(strip)
     })
@@ -554,7 +554,7 @@ describe('the set course on the plan', () => {
     // still under way has no counter to step up to, so nothing opens over the
     // plan — which is why the strip is still there to tap again.
     expect(marked()).toBe(1)
-    expect(screen.getByRole('button', { name: `${name} auf dem Plan zeigen` })).toBeTruthy()
+    expect(screen.getByRole('button', { name: `${name} auf der Karte zeigen` })).toBeTruthy()
   })
 
   it('offers a ship already at sea a different harbour to make for', () => {

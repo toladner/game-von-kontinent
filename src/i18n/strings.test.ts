@@ -145,6 +145,16 @@ describe('the phrase table', () => {
     'tables.heading': 'a heading with its tally in brackets',
     'setup.alreadyOnQuay': 'a heading with its tally in brackets',
 
+    // The handbook's numbering: a dispatch, an edition, a step of so many.
+    'hb.depesche': 'an ordinal',
+    'hb.table.editionValue': 'an ordinal',
+    'hb.table.current': 'an ordinal',
+    'tour.step': 'no noun — "3/25"',
+    'hb.table.pace': 'Sek / sec, unchanged either way',
+    // Two a call as printed; and a fleet is only described when it can be.
+    'hb.buy.3': 'maxPurchasesPerPort is two',
+    'hb.fleet.1': 'only shown when more than one ship is allowed',
+
     // Nothing follows the number that could inflect.
     'game.moveLeft': 'no noun — "noch 3", "3 left"',
     'strip.news.unread': '"ungelesen" and "unread" do not inflect',

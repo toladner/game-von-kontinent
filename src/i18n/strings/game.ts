@@ -65,7 +65,7 @@ export const GAME = {
   'game.round.redField': { de: ', rotes Feld', en: ', a red square' },
 
   // --- What the ship is doing ----------------------------------------------
-  'game.showOnPlan': { de: '{port} auf dem Plan zeigen', en: 'Show {port} on the chart' },
+  'game.showOnPlan': { de: '{port} auf der Karte zeigen', en: 'Show {port} on the chart' },
   'game.loading': { de: 'Wird beladen · Kurs auf {port}', en: 'Loading · course for {port}' },
   'game.underCourse': { de: 'Kurs auf {port}', en: 'Course for {port}' },
   'game.castsOff': {
@@ -77,7 +77,7 @@ export const GAME = {
   'game.arrivesAt': { de: 'Ankunft {eta} Uhr', en: 'Arriving {eta}' },
   'game.harbour': { de: 'Hafen', en: 'Harbour' },
   'game.tapAHarbour': {
-    de: 'Einen Hafen auf dem Plan antippen, um Kurs zu setzen.',
+    de: 'Einen Hafen auf der Karte antippen, um Kurs zu setzen.',
     en: 'Tap a harbour on the chart to set a course.',
   },
 

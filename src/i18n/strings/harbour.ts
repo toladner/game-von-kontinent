@@ -105,11 +105,11 @@ export const HARBOUR = {
     en: 'These harbours do *not* ship your goods themselves and so pay the full price. The figure is the profit on what you paid; the points are the distance.',
   },
   'report.note.course': {
-    de: ' Antippen zeigt den Hafen auf dem Plan; „Kurs setzen“ schickt das Schiff hin.',
+    de: ' Antippen zeigt den Hafen auf der Karte; „Kurs setzen“ schickt das Schiff hin.',
     en: ' Tapping shows the harbour on the chart; “Set a course” sends the ship there.',
   },
   'report.note.look': {
-    de: ' Antippen zeigt den Hafen auf dem Plan.',
+    de: ' Antippen zeigt den Hafen auf der Karte.',
     en: ' Tapping shows the harbour on the chart.',
   },
   'report.takes': { de: ' Fahrt · nimmt ', en: ' of sailing · takes ' },

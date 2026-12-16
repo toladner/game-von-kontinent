@@ -11,6 +11,7 @@ import { NotifyCheck } from './NotifyCheck'
 import { InstallCard } from './InstallCard'
 import { Portrait } from './Portrait'
 import { hasSavedGame, PLAYER_COLORS, useGame } from '@app/store'
+import { openHandbook, startTour } from '@app/help'
 import {
   CAPABILITIES,
   DEFAULT_OPTIONS,
@@ -652,6 +653,18 @@ function StepModus({
           {t('setup.resume')}
         </button>
       )}
+
+      {/* For somebody who would rather know before they go aboard. Nobody
+          has to: the game teaches itself in place, and these are offered,
+          never put in the way. */}
+      <div className="mt-6 grid grid-cols-2 gap-2">
+        <button className="btn" onClick={openHandbook}>
+          {t('hb.open')}
+        </button>
+        <button className="btn" onClick={startTour}>
+          {t('tour.title')}
+        </button>
+      </div>
 
       {/* Here as well as under Einstellungen, because somebody who opens the
           app in a language they cannot read needs it before there is a game

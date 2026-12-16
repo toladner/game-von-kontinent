@@ -6,7 +6,10 @@ import { REGELSTAND } from '@engine/regeln'
 import { tradeContact, type Gender } from '@engine/persona'
 import { applyAction, replay } from '@engine/reducer'
 import type { GameAction, GameEvent } from '@engine/actions'
-import { activePlayer } from '@engine/state'
+import { activePlayer, flagship } from '@engine/state'
+import { portAt } from '@engine/selectors'
+import { auftragFor } from '@engine/auftraege'
+import { exportsAt } from '@engine/market'
 import type { GameState, JoinPolicy, PlayerState } from '@engine/state'
 import type { AngebotMode, KonjunkturMode, PreisMode } from '@engine/types'
 import { projectFor } from '@engine/fog'
@@ -72,6 +75,11 @@ export interface BeginOptions {
   readonly konjunktur?: KonjunkturMode
   /** Frachtaufträge on offer in harbour. Real-time play only. */
   readonly auftraege?: boolean
+  /**
+   * A practice table: never saved, and it leaves the table the player came
+   * from standing, to go back to when the practice is over.
+   */
+  readonly practice?: boolean
   /**
    * Whether the table takes latecomers.
    *
@@ -180,6 +188,10 @@ interface Store {
   notice: Message | null
   /** Null for a local game at one device. */
   net: NetState | null
+  /** The tutorial: a table that is never saved and is left for the real one. */
+  practice: boolean
+  /** Where ending the practice goes back to. */
+  practiceReturn: 'local' | 'online' | 'title'
 
   /**
    * Whose hands are on the wheel. Online this is our seat; in a local
@@ -188,6 +200,21 @@ interface Store {
   localActing: string | null
 
   begin: (seats: readonly Seat[], options?: BeginOptions) => void
+  /**
+   * Put the real game aside, untouched, and sail a practice table.
+   *
+   * Nothing of the game in hand is given up: a local save stays on disc, an
+   * online seat stays remembered, and the ships there sail on without us.
+   */
+  startPractice: (name: string, rival: string) => void
+  /** Leave the practice table for the game it was started from, or the title. */
+  endPractice: () => void
+  /**
+   * Practice only: have the shipper on this quay offer an order now, rather
+   * than on one call in four from the third. False if there is nothing to
+   * offer here.
+   */
+  stageOffer: () => boolean
   host: (
     seat: Seat,
     options: BeginOptions & { joinPolicy: JoinPolicy; sicht?: 'normal' | 'realistisch' },
@@ -768,7 +795,16 @@ let ticker: ReturnType<typeof setInterval> | null = null
  */
 const EMPTY: Pick<
   Store,
-  'state' | 'truth' | 'log' | 'newsSeen' | 'focus' | 'lastEvents' | 'notice' | 'net' | 'localActing'
+  | 'state'
+  | 'truth'
+  | 'log'
+  | 'newsSeen'
+  | 'focus'
+  | 'lastEvents'
+  | 'notice'
+  | 'net'
+  | 'localActing'
+  | 'practice'
 > = {
   state: null,
   truth: null,
@@ -779,6 +815,7 @@ const EMPTY: Pick<
   notice: null,
   net: null,
   localActing: null,
+  practice: false,
 }
 
 export const useGame = create<Store>((set, get) => ({
@@ -792,6 +829,8 @@ export const useGame = create<Store>((set, get) => ({
   notice: null,
   net: null,
   localActing: null,
+  practice: false,
+  practiceReturn: 'title',
 
   begin(seats, options = {}) {
     const active = usePack(options.packId)
@@ -801,9 +840,10 @@ export const useGame = create<Store>((set, get) => ({
     const realSeed = options.seed ?? `${Date.now().toString(36)}-${names.join('|')}`
     const travel = options.travel ?? 'runde'
     const realtime = travel === 'echtzeit'
+    const practice = options.practice === true
     // Every term goes into the save before the table is opened from it, so
     // a resumed game is opened by the very record this one was.
-    saved = {
+    const record: SaveFile = {
       names,
       seed: realSeed,
       totalRounds,
@@ -833,15 +873,19 @@ export const useGame = create<Store>((set, get) => ({
       ? [{ type: 'tick', at: Date.now() }, ...openingActions(seats)]
       : openingActions(seats)
 
-    const state = replay(ctx, createGame(ctx, termsOf(saved)), opening)
-    saved.actions.push(...opening)
+    const state = replay(ctx, createGame(ctx, termsOf(record)), opening)
+    record.actions.push(...opening)
+    // A practice table is kept in memory only: the save on disc is the game
+    // the player will go back to.
+    saved = practice ? null : record
     persist()
     const firstActing = state.players[0]?.id ?? null
     session?.close()
     session = null
     // A game at this device replaces whatever online table was remembered,
-    // or the next reload would sail off to the old one instead.
-    forgetTable()
+    // or the next reload would sail off to the old one instead. Practice
+    // replaces nothing.
+    if (!practice) forgetTable()
     set({
       ctx,
       state: projectFor(state, firstActing),
@@ -852,8 +896,63 @@ export const useGame = create<Store>((set, get) => ({
       newsSeen: 0,
       lastEvents: [],
       notice: null,
+      practice,
     })
     if (realtime) startLocalClock(get)
+  },
+
+  startPractice(name, rival) {
+    const { net, state, practice } = get()
+    if (!practice) {
+      set({
+        // Arriving by the /tutorial address, there is no game on screen yet,
+        // but there may be a table this device sits at to go back to.
+        practiceReturn: net || (!state && rememberedTable()) ? 'online' : state ? 'local' : 'title',
+      })
+    }
+    // Two houses, so there is a ranking to be in and a ship to look at.
+    get().begin([{ name }, { name: rival }], {
+      // The printed plan: four continents are enough to learn on.
+      packId: 'classic',
+      travel: 'echtzeit',
+      // Six seconds a mark, so a passage is over while it is being explained.
+      minutesPerPip: 0.1,
+      durationHours: 2,
+      maxFleetSize: 2,
+      auftraege: true,
+      // The same harbour and the same offers every time, so the steps fit.
+      seed: 'tutorial',
+      practice: true,
+    })
+  },
+
+  endPractice() {
+    if (ticker) clearInterval(ticker)
+    ticker = null
+    saved = null
+    const back = get().practiceReturn
+    set({ ...EMPTY, practiceReturn: 'title' })
+    if (back === 'local') get().resume()
+    else if (back === 'online') get().restore()
+  },
+
+  stageOffer() {
+    const { truth, localActing, practice } = get()
+    if (!practice || !truth) return false
+    const index = truth.players.findIndex((p) => p.id === localActing)
+    const player = truth.players[index]
+    if (!player) return false
+    if (player.auftrag) return true
+    const ship = flagship(player)
+    const portId = ship.voyage ? null : portAt(ctx, ship.nodeId)
+    const offer = portId ? auftragFor(ctx, truth, player, portId) : null
+    if (!offer) return false
+    const next = {
+      ...truth,
+      players: truth.players.map((p, i) => (i === index ? { ...p, auftrag: offer } : p)),
+    }
+    set({ truth: next, state: projectFor(next, localActing) })
+    return true
   },
 
   async host(seat, options) {
@@ -1159,6 +1258,7 @@ export const useGame = create<Store>((set, get) => ({
   },
 
   leave() {
+    if (get().practice) return get().endPractice()
     session?.close()
     session = null
     if (ticker) clearInterval(ticker)
@@ -1172,6 +1272,8 @@ export const useGame = create<Store>((set, get) => ({
   },
 
   abandon() {
+    // Giving up the practice must not give up the game behind it.
+    if (get().practice) return get().endPractice()
     session?.close()
     session = null
     if (ticker) clearInterval(ticker)
@@ -1226,10 +1328,46 @@ function startLocalClock(get: () => Store): void {
       return
     }
     store.dispatch({ type: 'tick', at: Date.now() })
+    if (get().practice) steerRival(get)
   }, 1000)
 }
 
 export type { GameMeta }
+
+/**
+ * The other house at the practice table, which sails itself: a merchant who
+ * sells what he carries, loads what is going and is off somewhere else.
+ *
+ * Only on the practice table, and only through actions the reducer accepts —
+ * each is tried on the truth first, so a refusal never lands on the learner's
+ * screen as though it were theirs.
+ */
+function steerRival(get: () => Store): void {
+  const { truth } = get()
+  if (!truth || truth.phase === 'over') return
+  const rival = truth.players[1]
+  if (!rival) return
+  const ship = flagship(rival)
+  if (ship.voyage) return
+  const here = portAt(ctx, ship.nodeId)
+  if (!here) return
+  const attempt = (action: GameAction): boolean => {
+    const now = get().truth
+    if (!now || applyAction(ctx, now, action).events.some((e) => e.type === 'rejected')) return false
+    get().dispatch(action)
+    return true
+  }
+  for (const lot of ship.cargo) attempt({ type: 'sell', uid: lot.uid, by: rival.id })
+  for (const goodId of exportsAt(ctx, truth, here)) {
+    if (attempt({ type: 'buy', goodId, by: rival.id })) break
+  }
+  // Somewhere new each call, by a turn of the list rather than the dice.
+  const ports = [...ctx.portsById.keys()].filter((p) => p !== here)
+  const from = ((ship.portCalls ?? 0) * 7) % Math.max(1, ports.length)
+  for (let i = 0; i < ports.length; i++) {
+    if (attempt({ type: 'setCourse', to: ports[(from + i) % ports.length]!, by: rival.id })) break
+  }
+}
 
 export function hasSavedGame(): boolean {
   try {

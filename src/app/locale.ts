@@ -58,6 +58,15 @@ export const useLocaleStore = create<LocaleStore>((set) => ({
   },
 }))
 
+/** Whether this device has ever been told which language to read. */
+export function hasChosenLocale(): boolean {
+  try {
+    return isLocale(localStorage.getItem(LOCALE_KEY))
+  } catch {
+    return false
+  }
+}
+
 /** What the rest of the app calls when it is not inside a component. */
 export function currentLocale(): Locale {
   return useLocaleStore.getState().locale

@@ -1,0 +1,410 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { GameState, PlayerState } from '@engine/state'
+import { flagship } from '@engine/state'
+import type { MsgKey } from '@i18n'
+import { useGame } from '@app/store'
+import { endTour, openHandbook, useHelp } from '@app/help'
+import { useT } from '@app/locale'
+import { Emph } from './Emph'
+import { GuidePortrait } from './Guide'
+
+/**
+ * The tutorial: Kapitän Pottkieker walks a new merchant through one voyage.
+ *
+ * It plays the real game on a practice table rather than a film of one, so
+ * every tap is the real tap and nothing learned has to be unlearned. The
+ * Kapitän points — a gold ring round the control, found by its `data-tour`
+ * name — and waits until the thing is done, then moves on. Steps that are
+ * only to be read have a button; steps that are to be *done* do not, because
+ * a button beside the instruction is the easiest way not to follow it.
+ *
+ * He never blocks the screen: the ring lets taps through, and the card sits
+ * clear of whatever it points at. And the way out is always on it, saying
+ * where it leads, because a player who came here from a game in progress has
+ * to be able to see how to get back to it.
+ */
+
+interface World {
+  readonly state: GameState
+  readonly me: PlayerState
+  readonly sheet: string | null
+  readonly has: (selector: string) => boolean
+  /** Set aside on entering a step, for its test of whether it is done. */
+  readonly mark: Mark
+}
+
+interface Mark {
+  uids: readonly string[]
+}
+
+interface Step {
+  readonly text: MsgKey
+  /** The `data-tour` name to ring, or a selector, or either chosen as things stand. */
+  readonly target?: string | ((w: World) => string)
+  /** Read, then Weiter. Otherwise the step is done by doing it. */
+  readonly manual?: boolean
+  readonly done?: (w: World) => boolean
+  readonly skip?: (w: World) => boolean
+  readonly enter?: (w: World) => void
+}
+
+const tab = (id: string) => `[data-tour="tab-${id}"][aria-selected="true"]`
+const ashore = (w: World) => w.sheet === 'port' && (w.has('[data-tour="guide"]') || w.has('[role="tab"]'))
+const ownCargo = (me: PlayerState) => flagship(me).cargo.filter((c) => !c.auftrag)
+const bought = (me: PlayerState) => (flagship(me).purchasesThisVisit ?? []).length
+const sailing = (me: PlayerState) => !!flagship(me).voyage
+const calls = (me: PlayerState) => flagship(me).portCalls ?? 0
+const ordersInHand = (me: PlayerState) => (me.auftraege ?? []).length
+// The first card still to be had, not the list: a ring round the whole list
+// is a ring round the whole sheet, and points at nothing. Once a good is
+// bought its card goes dead, and the ring moves on to the next one.
+const firstOffer = '[data-tour="offers"] button:not([disabled])'
+const firstLot = '[data-tour="cargo"] > *'
+/** The tab first, then what is on it. */
+const onTab = (id: string, then: string) => (w: World) => (w.has(tab(id)) ? then : `tab-${id}`)
+
+/**
+ * One voyage in three legs, each asking a little more than the last.
+ *
+ * Out of the home port with two goods; at the first harbour sell one and load
+ * two more; and only at the second does a shipper come with a freight order,
+ * by which time buying and selling are no longer the new thing on the screen.
+ * The looking about — the counting house, the season, the news, the chart —
+ * is done at sea, where there is nothing else to do.
+ */
+export const STEPS: readonly Step[] = [
+  { text: 'tour.s.welcome', manual: true },
+  { text: 'tour.s.harbour', target: 'harbour', done: (w) => w.sheet === 'port' },
+  { text: 'tour.s.ashore', target: 'ashore', done: ashore },
+  { text: 'tour.s.guide', target: 'guide', manual: true },
+  // The round every harbour is walked in, before the first step of it.
+  { text: 'tour.s.tabs', target: '[role="tablist"]', manual: true },
+  {
+    text: 'tour.s.buyTab',
+    target: 'tab-kaufen',
+    done: (w) => w.has(tab('kaufen')) || bought(w.me) > 0,
+  },
+  { text: 'tour.s.buy', target: onTab('kaufen', firstOffer), done: (w) => bought(w.me) >= 2 },
+  {
+    text: 'tour.s.whereTab',
+    target: 'tab-wohin',
+    done: (w) => w.has(tab('wohin')) || sailing(w.me),
+  },
+  { text: 'tour.s.course', target: onTab('wohin', 'report-course'), done: (w) => sailing(w.me) },
+  { text: 'tour.s.underway', target: 'voyage', manual: true },
+  { text: 'tour.s.house', target: 'house', done: (w) => w.sheet === 'kontor' },
+  { text: 'tour.s.kontor', manual: true },
+  { text: 'tour.s.season', target: 'season', done: (w) => w.sheet === 'runde' },
+  { text: 'tour.s.seasonSheet', target: 'market', manual: true },
+  { text: 'tour.s.news', target: 'news', done: (w) => w.sheet === 'nachrichten' },
+  {
+    text: 'tour.s.arrive',
+    target: 'voyage',
+    // The home port is call one; making the next is call two.
+    done: (w) => !sailing(w.me) && calls(w.me) >= 2,
+  },
+  {
+    text: 'tour.s.harbour2',
+    target: 'harbour',
+    done: (w) => w.sheet === 'port',
+    enter: (w) => {
+      w.mark.uids = ownCargo(w.me).map((c) => c.uid)
+    },
+  },
+  { text: 'tour.s.ashore', target: 'ashore', done: ashore },
+  {
+    text: 'tour.s.sell',
+    target: firstLot,
+    done: (w) => {
+      const aboard = new Set(ownCargo(w.me).map((c) => c.uid))
+      return w.mark.uids.some((uid) => !aboard.has(uid))
+    },
+    skip: (w) => w.mark.uids.length === 0,
+  },
+  { text: 'tour.s.buy2', target: onTab('kaufen', firstOffer), done: (w) => bought(w.me) >= 2 },
+  { text: 'tour.s.course2', target: onTab('wohin', 'report-course'), done: (w) => sailing(w.me) },
+  { text: 'tour.s.map', done: (w) => w.sheet === 'vorschau' },
+  { text: 'tour.s.preview', target: 'preview-course', manual: true },
+  {
+    text: 'tour.s.arrive2',
+    target: 'voyage',
+    done: (w) => !sailing(w.me) && calls(w.me) >= 3,
+  },
+  { text: 'tour.s.harbour2', target: 'harbour', done: (w) => w.sheet === 'port' },
+  { text: 'tour.s.ashore', target: 'ashore', done: ashore },
+  {
+    text: 'tour.s.offer',
+    target: 'offer-ask',
+    manual: true,
+    // The quay is asked outright: on a real table a shipper turns up on one
+    // call in four, from the third, and the lesson cannot wait for that.
+    enter: () => {
+      useGame.getState().stageOffer()
+    },
+    skip: (w) => !w.me.auftrag,
+  },
+  // The slip read line by line before it is signed: what it pays, what it
+  // costs, and by when — the three things a merchant is agreeing to.
+  { text: 'tour.s.offerWin', target: 'offer-slip', manual: true, skip: (w) => !w.me.auftrag },
+  { text: 'tour.s.offerLose', target: 'offer-terms', manual: true, skip: (w) => !w.me.auftrag },
+  { text: 'tour.s.offerMap', target: 'offer-map', manual: true, skip: (w) => !w.me.auftrag },
+  {
+    text: 'tour.s.accept',
+    target: 'offer-accept',
+    done: (w) => !w.me.auftrag,
+    skip: (w) => !w.me.auftrag && ordersInHand(w.me) === 0,
+  },
+  {
+    text: 'tour.s.orderLot',
+    target: onTab('verkaufen', 'order-lot'),
+    manual: true,
+    skip: (w) => ordersInHand(w.me) === 0,
+  },
+  {
+    text: 'tour.s.orders',
+    target: 'orders',
+    done: (w) => w.sheet === 'auftrag',
+    skip: (w) => ordersInHand(w.me) === 0,
+  },
+  { text: 'tour.s.orderSheet', manual: true, skip: (w) => ordersInHand(w.me) === 0 },
+  { text: 'tour.s.settings', target: 'settings', done: (w) => w.sheet === 'einstellungen' },
+  { text: 'tour.s.settingsSheet', target: 'tour-settings', manual: true },
+  { text: 'tour.s.done' },
+]
+
+function selectorOf(target: string): string {
+  return /^[a-z-]+$/.test(target) ? `[data-tour="${target}"]` : target
+}
+
+/** Whether a tap at the middle of the element would reach it. */
+function covers(el: HTMLElement): boolean {
+  const r = el.getBoundingClientRect()
+  const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+  // jsdom draws nothing and finds nothing; take it at its word there.
+  // The Kapitän's own card is no obstruction: it moves out of the way.
+  return hit === null || el.contains(hit) || hit.closest('[data-tour-step]') !== null
+}
+
+/** The first matching element that is actually on screen. */
+function visible(selector: string): HTMLElement | null {
+  for (const el of document.querySelectorAll<HTMLElement>(selector)) {
+    const r = el.getBoundingClientRect()
+    if (r.width > 0 && r.height > 0) return el
+  }
+  return null
+}
+
+export function Tour() {
+  const practice = useGame((s) => s.practice)
+  const playing = useGame((s) => s.state !== null && s.state.phase !== 'lobby')
+  if (!practice || !playing) return null
+  return <Coach />
+}
+
+function Coach() {
+  const { t } = useT()
+  const step = useHelp((s) => s.step)
+  const folded = useHelp((s) => s.folded)
+  const [rect, setRect] = useState<DOMRect | null>(null)
+  const [below, setBelow] = useState(false)
+  const [blocked, setBlocked] = useState(false)
+  const card = useRef<HTMLDivElement>(null)
+  const mark = useRef<Mark>({ uids: [] })
+  const entered = useRef(-1)
+  const scrolled = useRef(-1)
+  const current = STEPS[Math.min(step, STEPS.length - 1)]!
+  const last = step >= STEPS.length - 1
+
+  // One heartbeat for everything: whether the step is done, and where the
+  // thing it points at has got to — sheets slide and lists scroll under it.
+  useEffect(() => {
+    const beat = () => {
+      const game = useGame.getState()
+      const state = game.state
+      if (!state) return
+      const me = state.players.find((p) => p.id === game.localActing) ?? state.players[0]
+      if (!me) return
+      const world = (): World => {
+        const s = useGame.getState().state ?? state
+        return {
+          state: s,
+          me: s.players.find((p) => p.id === me.id) ?? me,
+          sheet: useHelp.getState().sheet,
+          has: (sel) => visible(sel) !== null,
+          mark: mark.current,
+        }
+      }
+      if (entered.current !== step) {
+        entered.current = step
+        current.enter?.(world())
+      }
+      const w = world()
+      if (!last && (current.skip?.(w) || current.done?.(w))) {
+        useHelp.setState({ step: step + 1 })
+        return
+      }
+      const target = typeof current.target === 'function' ? current.target(w) : current.target
+      const el = target ? visible(selectorOf(target)) : null
+      // Asked for but not to be had: a sheet is over it, or it is not drawn
+      // while one is open. The learner is told to put the sheet away.
+      setBlocked(
+        target !== undefined &&
+          w.sheet !== null &&
+          (el === null || !covers(el)),
+      )
+      if (el && scrolled.current !== step) {
+        scrolled.current = step
+        el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      }
+      const r = el?.getBoundingClientRect() ?? null
+      setRect((old) =>
+        old && r && old.x === r.x && old.y === r.y && old.width === r.width && old.height === r.height
+          ? old
+          : r,
+      )
+    }
+    beat()
+    const id = setInterval(beat, 250)
+    return () => clearInterval(id)
+  }, [step, current, last])
+
+  // Under the header by default; to the foot of the screen when that would
+  // cover what is being pointed at.
+  useLayoutEffect(() => {
+    const height = card.current?.offsetHeight ?? 160
+    const top = 100
+    const overlapsTop = rect !== null && rect.top < top + height + 12
+    const overlapsBottom = rect !== null && rect.bottom > window.innerHeight - height - 24
+    setBelow(overlapsTop && !overlapsBottom)
+  }, [rect, folded, step])
+
+  const fromGame = useGame((s) => s.practiceReturn !== 'title')
+
+  return (
+    <>
+      {rect && !folded && (
+        <div
+          aria-hidden
+          className="anim-beacon pointer-events-none fixed z-[54] rounded-md"
+          style={{
+            left: rect.left - 3,
+            top: rect.top - 3,
+            width: rect.width + 6,
+            height: rect.height + 6,
+            // A pale rim against the control, a red glow beyond it, and the
+            // rest of the screen put lightly in shade.
+            boxShadow:
+              '0 0 0 3px rgb(255 250 235 / 0.95), 0 0 20px 6px rgb(195 58 43 / 0.45), 0 0 0 9999px rgb(20 14 8 / 0.2)',
+          }}
+        />
+      )}
+
+      {folded ? (
+        // Folded to a tab that says what it is and what a tap on it does:
+        // a portrait alone was a face nobody thought to press.
+        <div
+          className="paper anim-rise fixed left-1/2 z-[55] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full p-1 shadow-xl"
+          style={{ top: 'calc(var(--safe-t, 0px) + 100px)' }}
+        >
+          <button
+            type="button"
+            className="flex min-h-8 items-center gap-1.5 rounded-full pr-1"
+            onClick={() => useHelp.setState({ folded: false })}
+          >
+            <GuidePortrait size={26} />
+            <span className="smallcaps text-rot text-[10px] tracking-[0.15em]">{t('tour.title')}</span>
+            <span className="tnum text-ink-soft text-[10px]">
+              {t('tour.step', { n: step + 1, total: STEPS.length })}
+            </span>
+            <span className="bg-press rounded-full px-2 py-0.5 text-[11px] font-semibold text-white">
+              {t('tour.unfold')} ▾
+            </span>
+          </button>
+          <button
+            type="button"
+            className="text-ink-soft min-h-8 rounded-full px-2 text-[11px] underline"
+            onClick={endTour}
+          >
+            {t('tour.end')}
+          </button>
+        </div>
+      ) : (
+        <div
+          ref={card}
+          role="dialog"
+          aria-label={t('tour.title')}
+          data-tour-step={step}
+          className="paper anim-rise fixed inset-x-0 z-[55] mx-auto w-[calc(100%-1.5rem)] max-w-md rounded-lg px-3 pt-2 pb-2.5 shadow-2xl lg:mr-[412px]"
+          style={
+            below
+              ? { bottom: 'calc(var(--safe-b, 0px) + 0.75rem)' }
+              : { top: 'calc(var(--safe-t, 0px) + 100px)' }
+          }
+        >
+          <div className="flex items-center gap-2">
+            <span className="stamp text-rot border-rot rounded-[2px] border px-1.5 text-[10px] smallcaps tracking-[0.2em]">
+              {t('tour.badge')}
+            </span>
+            <span className="tnum text-ink-soft text-[11px]">
+              {t('tour.step', { n: step + 1, total: STEPS.length })}
+            </span>
+            <button
+              type="button"
+              className="text-ink-soft ml-auto min-h-7 px-1 text-[11px] underline"
+              onClick={() => useHelp.setState({ folded: true })}
+            >
+              {t('tour.hide')} ▴
+            </button>
+          </div>
+
+          <div className="mt-1.5 flex items-start gap-2">
+            <GuidePortrait size={44} />
+            <div className="paper-slip min-w-0 flex-1 rounded-sm px-2.5 py-1.5">
+              <p className="smallcaps truncate text-[9px] tracking-[0.25em] text-black/50">
+                {t('guide.wire')} · {t('guide.short')}
+              </p>
+              <p className="teletype mt-0.5 text-[12px] leading-snug" aria-live="polite">
+                <Emph text={t(current.text)} strong="press-dark font-bold" /> {t('guide.stop')}
+              </p>
+              {blocked && (
+                <p className="text-rot mt-1 text-[12px] leading-snug">{t('tour.closeSheet')}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <button type="button" className="btn btn-sm !min-h-8 !py-1 !px-2.5 text-[12px]" onClick={openHandbook}>
+              {t('hb.open')}
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm !min-h-8 !py-1 !px-2.5 text-[12px] ${last ? 'btn-primary' : ''}`}
+              onClick={endTour}
+            >
+              {t(fromGame ? 'tour.endBack' : 'tour.end')}
+            </button>
+            {last ? (
+              <button
+                type="button"
+                className="btn btn-sm !min-h-8 !py-1 ml-auto !px-3 text-[12px]"
+                onClick={() => useHelp.setState({ folded: true })}
+              >
+                {t('tour.keepGoing')}
+              </button>
+            ) : (
+              current.manual && (
+                <button
+                  type="button"
+                  className="btn btn-sm !min-h-8 !py-1 btn-primary ml-auto !px-4 text-[12px]"
+                  onClick={() => useHelp.setState({ step: step + 1 })}
+                >
+                  {t('tour.next')}
+                </button>
+              )
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  )
+}

@@ -245,6 +245,7 @@ export function Tabs<T extends string>({
             key={item.id}
             role="tab"
             aria-selected={active}
+            data-tour={`tab-${item.id}`}
             onClick={() => onChange(item.id)}
             className={`smallcaps btn-sm flex-1 rounded-[2px] px-1 text-[11px] transition ${
               active
