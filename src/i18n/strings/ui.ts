@@ -59,7 +59,7 @@ export const UI = {
     en: 'The game itself is not lost — it is kept as a list of moves and is played again from the start when you resume.',
   },
   'crash.continue': { de: 'Weiterspielen', en: 'Carry on' },
-  'crash.restart': { de: 'Neu beginnen', en: 'Begin again' },
+  'crash.restart': { de: 'Zum Startbildschirm', en: 'To the start screen' },
   'net.couldNotOpen': {
     de: 'Die Exportbank meldet: Partie konnte nicht eröffnet werden.',
     en: 'The Export Bank reports: the table could not be opened.',

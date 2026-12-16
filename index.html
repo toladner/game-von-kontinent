@@ -29,31 +29,14 @@
        * load, or the game is not up a few seconds after everything has, the
        * service worker and its caches are cleared and the page loads afresh.
        * Once a minute at most, so a game truly broken cannot reload forever;
-       * then it says so instead. Saved games are not touched.
+       * then it says so instead, with a button to try once more from the
+       * start page. Saved games are not touched.
        */
       ;(function () {
         var KEY = 'vkzk.rescued'
         var done = false
-        function rescue() {
-          if (done || window.vkzkUp) return
-          done = true
-          var last = 0
-          try {
-            last = Number(sessionStorage.getItem(KEY)) || 0
-          } catch (e) {}
-          if (Date.now() - last < 60000) {
-            var root = document.getElementById('root')
-            if (root && !root.firstChild) {
-              root.innerHTML =
-                '<p style="color:#f3ead7;font:16px/1.5 system-ui,sans-serif;padding:24px;text-align:center">' +
-                'Das Spiel konnte nicht geladen werden. Bitte die Seite neu laden.<br>' +
-                'The game could not be loaded. Please reload the page.</p>'
-            }
-            return
-          }
-          try {
-            sessionStorage.setItem(KEY, String(Date.now()))
-          } catch (e) {}
+        /** Forget the service worker and its caches, then open `where` afresh. */
+        function afresh(where) {
           var steps = []
           if ('serviceWorker' in navigator) {
             steps.push(
@@ -72,8 +55,41 @@
           Promise.all(steps)
             .catch(function () {})
             .then(function () {
-              location.reload()
+              if (where) location.replace(where)
+              else location.reload()
             })
+        }
+        function rescue() {
+          if (done || window.vkzkUp) return
+          done = true
+          var last = 0
+          try {
+            last = Number(sessionStorage.getItem(KEY)) || 0
+          } catch (e) {}
+          if (Date.now() - last < 60000) {
+            var root = document.getElementById('root')
+            if (root && !root.firstChild) {
+              root.innerHTML =
+                '<div style="color:#f3ead7;font:16px/1.5 system-ui,sans-serif;padding:24px;text-align:center">' +
+                '<p>Das Spiel konnte nicht geladen werden.<br>The game could not be loaded.</p>' +
+                '<button type="button" id="vkzk-again" style="margin-top:16px;padding:12px 20px;' +
+                'border:0;border-radius:6px;background:#2f6b52;color:#fff;font:inherit;font-weight:600">' +
+                'Erneut versuchen · Try again</button></div>'
+              document.getElementById('vkzk-again').onclick = function () {
+                // A tap is a fresh start: the once-a-minute guard is for the
+                // page acting on its own, not for someone asking.
+                try {
+                  sessionStorage.removeItem(KEY)
+                } catch (e) {}
+                afresh('/')
+              }
+            }
+            return
+          }
+          try {
+            sessionStorage.setItem(KEY, String(Date.now()))
+          } catch (e) {}
+          afresh(null)
         }
         // A script or stylesheet that would not load: no need to wait.
         window.addEventListener(

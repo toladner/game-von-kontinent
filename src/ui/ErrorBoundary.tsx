@@ -42,7 +42,7 @@ export class ErrorBoundary extends Component<Props, State> {
     }
     // The app now walks back into the last online table on its own at
     // start-up. Without this, a reload would land straight back on whatever
-    // was crashing, and "Neu beginnen" would be a loop rather than a way out.
+    // was crashing, and "Zum Startbildschirm" would be a loop rather than a way out.
     forgetTable()
     location.reload()
   }
