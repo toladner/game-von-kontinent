@@ -1429,7 +1429,9 @@ function KontorSheet({
             </ul>
           )}
 
-          {!you && takenAuftraege(player).length > 0 && (
+          {/* Every house's page lists its orders the same way, one's own
+              included: it was the one page that left them out. */}
+          {takenAuftraege(player).length > 0 && (
             <>
               <h3 className="smallcaps text-ink-soft mt-4 mb-1.5 flex items-center gap-1.5 text-[11px]">
                 <SealGlyph size={14} />

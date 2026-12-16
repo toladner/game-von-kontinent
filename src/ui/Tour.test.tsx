@@ -176,3 +176,20 @@ describe('the Spielanleitung', () => {
     expect(page.textContent).not.toContain(de('hb.orders.title'))
   })
 })
+
+describe('a house page', () => {
+  it('lists the house’s orders on one’s own page as on anyone else’s', async () => {
+    act(() => startTour())
+    expect(useGame.getState().stageOffer()).toBe(true)
+    act(() => useGame.getState().dispatch({ type: 'acceptAuftrag' }))
+    const me = useGame.getState().state!.players[0]!
+    expect(me.auftraege).toHaveLength(1)
+
+    const { container } = render(<App />)
+    fireEvent.click(container.querySelector('[data-tour="house"]')!)
+    await waitFor(() => expect(useHelp.getState().sheet).toBe('kontor'))
+    // The list on the page goes under a heading of its own.
+    const headings = [...container.ownerDocument.querySelectorAll('h3')].map((h) => h.textContent?.trim())
+    expect(headings).toContain(de('auftrag.sheet.title'))
+  })
+})
