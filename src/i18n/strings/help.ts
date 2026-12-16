@@ -418,6 +418,22 @@ export const HELP = {
     de: 'Ziel, Frist, und ob der Posten an Bord ist. Mehr steht in der *Spielanleitung*, für die Stunden auf See',
     en: 'Destination, deadline, and whether the lot is aboard. There is more in *How to play*, for the hours at sea',
   },
+  'tour.s.deliverSee': {
+    de: 'Und nun wird geliefert. *Zielhafen ansehen* antippen',
+    en: 'And now we deliver. Tap *See the destination*',
+  },
+  'tour.s.deliverCourse': {
+    de: 'Da liegt er. *Kurs setzen*, und die Ware ist unterwegs. Pünktliche Lieferanten bekommen zu Weihnachten Karten',
+    en: 'There she lies. *Set a course*, and the goods are on their way. Punctual carriers get cards at Christmas',
+  },
+  'tour.s.deliverSail': {
+    de: 'Blatt zuschieben und warten. Der Empfänger zählt schon die Minuten',
+    en: 'Push the sheet away and wait. The consignee is already counting the minutes',
+  },
+  'tour.s.deliver': {
+    de: 'Er steht schon am Kai. *Übergeben*, und Prämie und Marktpreis gehören Ihnen',
+    en: 'He is waiting on the quay already. *Hand it over*, and premium and market price are yours',
+  },
   'tour.s.map': {
     de: 'Unterwegs ein Blick auf die Karte: Blatt zuschieben und einen *anderen Hafen auf der Karte* antippen',
     en: 'A look at the chart while she sails: push the sheet away and tap *another harbour on the chart*',

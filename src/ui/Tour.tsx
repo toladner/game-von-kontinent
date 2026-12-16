@@ -43,6 +43,8 @@ interface World {
 
 interface Mark {
   uids: readonly string[]
+  /** Calls made when the step began, to know a new harbour has been made. */
+  calls?: number
 }
 
 interface Step {
@@ -63,6 +65,16 @@ const bought = (me: PlayerState) => (flagship(me).purchasesThisVisit ?? []).leng
 const sailing = (me: PlayerState) => !!flagship(me).voyage
 const calls = (me: PlayerState) => flagship(me).portCalls ?? 0
 const ordersInHand = (me: PlayerState) => (me.auftraege ?? []).length
+const order = (me: PlayerState) => (me.auftraege ?? [])[0]
+const boundFor = (me: PlayerState) => {
+  const o = order(me)
+  return !!o && flagship(me).voyage?.destination === o.to
+}
+/** Whether a lot of the order's good is aboard to hand over. */
+const orderLotAboard = (me: PlayerState) => {
+  const o = order(me)
+  return !!o && flagship(me).cargo.some((c) => c.goodId === o.goodId)
+}
 // The first card still to be had, not the list: a ring round the whole list
 // is a ring round the whole sheet, and points at nothing. Once a good is
 // bought its card goes dead, and the ring moves on to the next one.
@@ -206,6 +218,47 @@ export const STEPS: readonly Step[] = [
     skip: (w) => ordersInHand(w.me) === 0,
   },
   { text: 'tour.s.orderSheet', manual: true, skip: (w) => ordersInHand(w.me) === 0 },
+  // And then delivered: the order seen through to the premium, by the way
+  // a merchant would go about it — from the order to its destination.
+  {
+    text: 'tour.s.deliverSee',
+    target: 'order-destination',
+    done: (w) => w.sheet === 'vorschau',
+    skip: (w) => !orderLotAboard(w.me) || boundFor(w.me),
+  },
+  {
+    text: 'tour.s.deliverCourse',
+    target: 'preview-course',
+    done: (w) => boundFor(w.me),
+    skip: (w) => !orderLotAboard(w.me),
+  },
+  {
+    text: 'tour.s.deliverSail',
+    target: 'voyage',
+    enter: (w) => {
+      w.mark.calls = calls(w.me)
+    },
+    done: (w) => !sailing(w.me) && calls(w.me) > (w.mark.calls ?? 0),
+    skip: (w) => !boundFor(w.me) && sailing(w.me),
+  },
+  {
+    text: 'tour.s.harbour2',
+    target: 'harbour',
+    done: (w) => w.sheet === 'port',
+    skip: (w) => !orderLotAboard(w.me),
+  },
+  {
+    text: 'tour.s.ashore',
+    target: 'ashore',
+    done: (w) => w.has('[data-tour="order-deliver"]') || ashore(w),
+    skip: (w) => !orderLotAboard(w.me),
+  },
+  {
+    text: 'tour.s.deliver',
+    target: 'order-deliver',
+    done: (w) => ordersInHand(w.me) === 0,
+    skip: (w) => !orderLotAboard(w.me),
+  },
   { text: 'tour.s.settings', target: 'settings', done: (w) => w.sheet === 'einstellungen' },
   { text: 'tour.s.settingsSheet', target: 'tour-settings', manual: true },
   { text: 'tour.s.done' },
@@ -218,10 +271,30 @@ function selectorOf(target: string): string {
 /** Whether a tap at the middle of the element would reach it. */
 function covers(el: HTMLElement): boolean {
   const r = el.getBoundingClientRect()
-  const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
-  // jsdom draws nothing and finds nothing; take it at its word there.
-  // The Kapitän's own card is no obstruction: it moves out of the way.
-  return hit === null || el.contains(hit) || hit.closest('[data-tour-step]') !== null
+  // Looked for at several points, not the middle alone: a tall slip whose
+  // middle lies under a sheet's button bar is still plainly there to read.
+  // Asking only the middle, the card moving over that bar made the slip
+  // count as seen, and moving off it as hidden, and so round again.
+  //
+  // The Kapitän's own card and tab are lifted out of the test altogether:
+  // let them answer, and where the card happened to stand decided whether
+  // the target was hidden, which moved the card, which changed the answer.
+  const own = [...document.querySelectorAll<HTMLElement>('[data-tour-step], [data-tour-tab]')]
+  for (const o of own) o.style.pointerEvents = 'none'
+  try {
+    const top = Math.max(r.top, 0)
+    const bottom = Math.min(r.bottom, window.innerHeight)
+    for (const fy of [0.15, 0.5, 0.85]) {
+      for (const fx of [0.25, 0.75]) {
+        const hit = document.elementFromPoint(r.left + r.width * fx, top + (bottom - top) * fy)
+        // jsdom draws nothing and finds nothing; take it at its word there.
+        if (hit === null || el.contains(hit)) return true
+      }
+    }
+    return false
+  } finally {
+    for (const o of own) o.style.pointerEvents = ''
+  }
 }
 
 /** The first matching element that is actually on screen. */
@@ -334,6 +407,7 @@ function Coach() {
   const mark = useRef<Mark>({ uids: [] })
   const entered = useRef(-1)
   const scrolled = useRef(-1)
+  const centred = useRef(-1)
   const current = STEPS[Math.min(step, STEPS.length - 1)]!
   const last = step >= STEPS.length - 1
 
@@ -370,6 +444,13 @@ function Coach() {
       // Asked for but not to be had: a sheet is over it, or it is not drawn
       // while one is open. The learner is told to put the sheet away, and
       // the ring goes round the ✕ that does it.
+      // Hidden inside its own sheet, under the button bar at its foot: rolled
+      // to the middle of the sheet, once, before anything else is said.
+      if (wanted && !covers(wanted) && centred.current !== step) {
+        centred.current = step
+        scrolled.current = step
+        wanted.scrollIntoView({ block: 'center' })
+      }
       const blocked = target !== undefined && w.sheet !== null && (wanted === null || !covers(wanted))
       setBlocked(blocked)
       const el = blocked ? visible('[data-tour="sheet-close"]') : wanted
@@ -411,6 +492,10 @@ function Coach() {
       )
     }
     if (rect === null) return setBelow(false)
+    // Moved only when it is actually in the way where it stands: a card that
+    // changes sides whenever the ring stirs never holds still to be read.
+    const r = box?.getBoundingClientRect()
+    if (r && (rect.bottom < r.top || rect.top > r.bottom)) return
     const middle = rect.top + rect.height / 2
     setBelow(middle < window.innerHeight / 2)
   }, [rect, folded, step])

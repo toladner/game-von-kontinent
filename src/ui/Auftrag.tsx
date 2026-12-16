@@ -291,7 +291,7 @@ export function AuftragDeliverySheet({
       accent={accent}
       footer={
         lot ? (
-          <button className="btn btn-primary w-full text-base" onClick={onDeliver}>
+          <button className="btn btn-primary w-full text-base" onClick={onDeliver} data-tour="order-deliver">
             {t('auftrag.deliver.button')} · +{num(premium + price)}
           </button>
         ) : (
@@ -573,6 +573,7 @@ export function AuftragSheet({
         <button
           className="btn btn-primary w-full text-base"
           onClick={() => onOpenPort(auftrag.to)}
+          data-tour="order-destination"
         >
           {t('auftrag.sheet.destination')}
         </button>
