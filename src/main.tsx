@@ -54,7 +54,14 @@ if (/^\/tutorial\/?$/i.test(location.pathname)) {
   if (!hasChosenLocale()) useLocaleStore.getState().setLocale('de')
   startTour()
 } else {
-  useGame.getState().restore(invitation)
+  // Whatever goes wrong taking the last table up again, the title page is
+  // better than nothing: a throw here came before the first frame, and left
+  // a dark screen with no error page and no way on.
+  try {
+    useGame.getState().restore(invitation)
+  } catch (error) {
+    console.error('Von Kontinent zu Kontinent — letzte Partie nicht wieder aufgenommen', error)
+  }
   if (invitation && hasSeatAt(invitation)) {
     history.replaceState(null, '', location.pathname + location.search)
   }
@@ -65,3 +72,6 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 )
+
+// For the watch in index.html: the game is up, and no rescue is needed.
+;(window as { vkzkUp?: boolean }).vkzkUp = true

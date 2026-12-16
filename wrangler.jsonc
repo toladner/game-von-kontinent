@@ -10,7 +10,10 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    // The built files go past the worker first, so a file that is no more
+    // is a 404 rather than the page itself (see server/index.ts).
+    "run_worker_first": ["/assets/*"]
   },
 
   // The public half of the VAPID pair, which every client is handed before it

@@ -232,6 +232,18 @@ export default {
 
     if (url.pathname.startsWith('/api/')) return json({ error: 'Unbekannter Weg.' }, 404)
 
+    // A built file that is no longer there is not found. Answered with the
+    // page, as every other path is, a telephone holding the last build took
+    // the page for its script, refused to run it and showed a dark screen;
+    // a plain 404 lets it notice and fetch the new build.
+    if (env.ASSETS && url.pathname.startsWith('/assets/')) {
+      const res = await env.ASSETS.fetch(request)
+      if (!res.ok || (res.headers.get('content-type') ?? '').includes('text/html')) {
+        return new Response('Nicht gefunden', { status: 404, headers: { 'cache-control': 'no-store' } })
+      }
+      return res
+    }
+
     // Everything else is the static game, when deployed together.
     if (env.ASSETS) return env.ASSETS.fetch(request)
     return new Response('Nicht gefunden', { status: 404 })

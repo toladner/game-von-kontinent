@@ -18,6 +18,80 @@
   <body>
     <div id="root"></div>
     <noscript>Dieses Spiel benötigt JavaScript.</noscript>
+    <script>
+      /*
+       * The rescue for a telephone left holding a build that is no more.
+       *
+       * A page kept from before a deploy asks for script files the server no
+       * longer has; the game never starts, and all that shows is the dark
+       * page behind it. Clearing the cache by hand mends it, which nobody
+       * should have to know. So the page does it itself: if a script will not
+       * load, or the game is not up a few seconds after everything has, the
+       * service worker and its caches are cleared and the page loads afresh.
+       * Once a minute at most, so a game truly broken cannot reload forever;
+       * then it says so instead. Saved games are not touched.
+       */
+      ;(function () {
+        var KEY = 'vkzk.rescued'
+        var done = false
+        function rescue() {
+          if (done || window.vkzkUp) return
+          done = true
+          var last = 0
+          try {
+            last = Number(sessionStorage.getItem(KEY)) || 0
+          } catch (e) {}
+          if (Date.now() - last < 60000) {
+            var root = document.getElementById('root')
+            if (root && !root.firstChild) {
+              root.innerHTML =
+                '<p style="color:#f3ead7;font:16px/1.5 system-ui,sans-serif;padding:24px;text-align:center">' +
+                'Das Spiel konnte nicht geladen werden. Bitte die Seite neu laden.<br>' +
+                'The game could not be loaded. Please reload the page.</p>'
+            }
+            return
+          }
+          try {
+            sessionStorage.setItem(KEY, String(Date.now()))
+          } catch (e) {}
+          var steps = []
+          if ('serviceWorker' in navigator) {
+            steps.push(
+              navigator.serviceWorker.getRegistrations().then(function (all) {
+                return Promise.all(all.map(function (r) { return r.unregister() }))
+              }),
+            )
+          }
+          if (window.caches) {
+            steps.push(
+              caches.keys().then(function (keys) {
+                return Promise.all(keys.map(function (k) { return caches.delete(k) }))
+              }),
+            )
+          }
+          Promise.all(steps)
+            .catch(function () {})
+            .then(function () {
+              location.reload()
+            })
+        }
+        // A script or stylesheet that would not load: no need to wait.
+        window.addEventListener(
+          'error',
+          function (event) {
+            var el = event.target
+            if (el && (el.tagName === 'SCRIPT' || el.tagName === 'LINK')) rescue()
+          },
+          true,
+        )
+        // Everything loaded and still no game: it failed on starting.
+        window.addEventListener('load', function () {
+          setTimeout(function () {
+            if (!window.vkzkUp) rescue()
+          }, 4000)
+        })
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
