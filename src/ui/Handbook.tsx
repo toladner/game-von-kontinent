@@ -159,14 +159,15 @@ function sectionsFor(
       ],
     })
   }
-  if (config.maxFleetSize > 1 || both) {
+  // Only at a table that sails more than one ship a house: the yards are not
+  // part of a new game, so the title page does not advertise them.
+  if (config.maxFleetSize > 1) {
     sections.push({
       id: 'fleet',
       title: 'hb.fleet.title',
       quip: 'hb.fleet.quip',
       lines: [
-        // The setup screen offers up to four; a table says its own.
-        { key: 'hb.fleet.1', vars: { n: both ? 4 : config.maxFleetSize } },
+        { key: 'hb.fleet.1', vars: { n: config.maxFleetSize } },
         { key: 'hb.fleet.2' },
       ],
     })

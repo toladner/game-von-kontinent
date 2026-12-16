@@ -154,7 +154,8 @@ export const STEPS: readonly Step[] = [
   { text: 'tour.s.buy2', target: onTab('kaufen', firstOffer), done: (w) => bought(w.me) >= 2 },
   { text: 'tour.s.course2', target: onTab('wohin', 'report-course'), done: (w) => sailing(w.me) },
   { text: 'tour.s.map', done: (w) => w.sheet === 'vorschau' },
-  { text: 'tour.s.preview', target: 'preview-course', manual: true },
+  // Read, not pressed: the course stands, so nothing on the card is rung.
+  { text: 'tour.s.preview', manual: true },
   {
     text: 'tour.s.arrive2',
     target: 'voyage',

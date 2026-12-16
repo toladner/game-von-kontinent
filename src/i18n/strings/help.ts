@@ -189,8 +189,8 @@ export const HELP = {
     en: 'Now and then a shipper on the quay offers a lot for a distant harbour: with a *deadline*, a *premium* over the market and a *penalty*. Declining costs nothing.',
   },
   'hb.orders.2': {
-    de: 'Wer annimmt, bekommt einen Posten gratis an Bord. Geliefert werden darf aber jeder Posten der Ware, gleich woher; beschädigt kostet er ein Viertel der Prämie.',
-    en: 'Accept, and a lot comes aboard free. Any lot of the good will do for delivery, from anywhere; a damaged one costs a quarter of the premium.',
+    de: 'Wer annimmt, bekommt einen Posten gratis an Bord. Geliefert werden darf aber jeder Posten der Ware, gleich woher: den geschenkten dürfen Sie unterwegs verkaufen, wo er gut bezahlt wird, und anderswo einen neuen derselben Ware einkaufen. Ein beschädigter Posten kostet ein Viertel der Prämie.',
+    en: 'Accept, and a lot comes aboard free. Any lot of the good will do for delivery, from anywhere: you may sell the free one on the way where it pays well, and buy another of the same good somewhere else. A damaged lot costs a quarter of the premium.',
   },
   'hb.orders.3': {
     de: 'Wer nicht rechtzeitig liefert oder aufgibt, zahlt die Vertragsstrafe ({penalty} % der Prämie) — und den geschenkten Posten, wenn er nicht mehr an Bord ist.',
@@ -371,12 +371,12 @@ export const HELP = {
     en: 'Arrived! The green *Harbour* button at the bottom again',
   },
   'tour.s.sell': {
-    de: 'Unter *Ladung* verkaufen Sie *einen* Posten, antippen genügt. Den anderen nehmen wir weiter mit. Den vollen Preis zahlt nur, wer die Ware nicht selbst ausführt',
-    en: 'Under *Cargo* sell *one* lot: a tap will do. The other comes along with us. Only a harbour that does not export the good pays the full price',
+    de: 'Hier wird verkauft: unter *Ladung* eine Karte antippen. Den vollen Preis zahlt nur ein Hafen, der die Ware nicht selbst ausführt. Was hier nichts bringt, fährt weiter mit',
+    en: 'Here we sell: tap a card under *Cargo*. Only a harbour that does not export the good pays the full price. Whatever fetches nothing here sails on with us',
   },
   'tour.s.buy2': {
-    de: 'Platz ist frei: kaufen Sie hier *zwei* neue Waren, Reiter *Angebot*. Wer leer fährt, verdient nur Seeluft',
-    en: 'There is room: buy *two* new goods here, on the *On offer* tab. Sail empty and all you earn is sea air',
+    de: 'Und wieder einkaufen: Reiter *Angebot*, *zwei* Waren. Wer mit halbem Laderaum fährt, verdient nur halbe Seeluft',
+    en: 'And buy again: the *On offer* tab, *two* goods. Sail half empty and you earn half the sea air',
   },
   'tour.s.course2': {
     de: 'Und weiter zum nächsten Hafen: Reiter *Wohin?*, *Kurs setzen*. Ein Kaufmann, der stillsteht, ist ein Denkmal',
@@ -395,8 +395,8 @@ export const HELP = {
     en: 'The waybill. The goods come aboard *free*. *On delivery* you get the premium and the market price together. Money rarely comes so easily',
   },
   'tour.s.offerLose': {
-    de: '*Bei Nichterfüllung* zahlen Sie die Vertragsstrafe, und ist der Posten weg, auch seinen Preis. *Abzuliefern bis*: die Frist. Liegen Sie dann im Zielhafen, holt der Empfänger die Ware selbst',
-    en: '*If not delivered* you pay the penalty, and if the lot is gone, its price as well. *Deliver by*: the deadline. Lie in the destination by then and the consignee fetches the goods himself',
+    de: '*Bei Nichterfüllung* zahlen Sie die Vertragsstrafe, und ist der Posten weg, auch seinen Preis. *Abzuliefern bis*: die Frist. Pünktlichkeit zahlt sich hier ausnahmsweise wirklich aus',
+    en: '*If not delivered* you pay the penalty, and if the lot is gone, its price as well. *Deliver by*: the deadline. For once punctuality really does pay',
   },
   'tour.s.offerMap': {
     de: 'Wo liegt das überhaupt? Dieser Knopf zeigt den Zielhafen auf der Karte. Ich habe früher Globen benutzt, aber die rollen vom Tisch',
@@ -407,16 +407,16 @@ export const HELP = {
     en: 'Agreed? Tap *Accept*. Declining costs nothing, but then you learn nothing',
   },
   'tour.s.orderLot': {
-    de: 'Da liegt er im Laderaum, rot gestempelt: der Posten für den Auftrag. Verkaufen ginge, aber nur mit zweitem Druck, und dann brauchen Sie Ersatz. Liefern darf man jeden Posten dieser Ware',
-    en: 'There it is in the hold, stamped in red: the lot for the order. You could sell it, but only with a second tap, and then you need a replacement. Any lot of the good will do for delivery',
+    de: 'Da liegt er im Laderaum, rot gestempelt: der Posten für den Auftrag. Den bringen wir bis zur Frist ans Ziel',
+    en: 'There it is in the hold, stamped in red: the lot for the order. We take it to its destination before the deadline',
   },
   'tour.s.orders': {
     de: 'Laufende Aufträge stehen oben in der Leiste, mit der Restzeit. Tippen Sie darauf',
     en: 'Orders in hand sit in the strip at the top, with the time left. Tap it',
   },
   'tour.s.orderSheet': {
-    de: 'Ziel, Frist, und ob der Posten an Bord ist. Liegen Sie zur Frist im Zielhafen, holt der Empfänger die Ware selbst. Sie dürfen also ruhig schlafen',
-    en: 'Destination, deadline, and whether the lot is aboard. Lie in the destination at the deadline and the consignee fetches the goods himself. So you may sleep soundly',
+    de: 'Ziel, Frist, und ob der Posten an Bord ist. Mehr steht in der *Spielanleitung*, für die Stunden auf See',
+    en: 'Destination, deadline, and whether the lot is aboard. There is more in *How to play*, for the hours at sea',
   },
   'tour.s.map': {
     de: 'Unterwegs ein Blick auf die Karte: Blatt zuschieben und einen *anderen Hafen auf der Karte* antippen',

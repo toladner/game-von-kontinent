@@ -918,7 +918,6 @@ export const useGame = create<Store>((set, get) => ({
       // Six seconds a mark, so a passage is over while it is being explained.
       minutesPerPip: 0.1,
       durationHours: 2,
-      maxFleetSize: 2,
       auftraege: true,
       // The same harbour and the same offers every time, so the steps fit.
       seed: 'tutorial',
