@@ -684,7 +684,7 @@ export function MarketReport({
         <Emph text={t('report.note')} strong="italic font-normal" />
         {onSetCourse ? t('report.note.course') : onLookAt ? t('report.note.look') : ''}
       </p>
-      <ol className="stagger space-y-1">
+      <ol className="stagger space-y-1" data-tour="report">
         {report.map((d) => (
           <li key={d.portId}>
             <button

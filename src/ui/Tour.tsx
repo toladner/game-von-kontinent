@@ -127,6 +127,13 @@ export const STEPS: readonly Step[] = [
     target: 'tab-wohin',
     done: (w) => w.has(tab('wohin')) || sailing(w.me),
   },
+  // Read before choosing: the harbours are not all alike.
+  {
+    text: 'tour.s.compare',
+    target: onTab('wohin', '[data-tour="report"] > li:first-child'),
+    manual: true,
+    skip: (w) => sailing(w.me),
+  },
   { text: 'tour.s.course', target: onTab('wohin', 'report-course'), done: (w) => sailing(w.me) },
   { text: 'tour.s.underway', target: 'voyage', manual: true },
   { text: 'tour.s.house', target: 'house', done: (w) => w.sheet === 'kontor' },
@@ -261,6 +268,22 @@ export const STEPS: readonly Step[] = [
   },
   { text: 'tour.s.settings', target: 'settings', done: (w) => w.sheet === 'einstellungen' },
   { text: 'tour.s.settingsSheet', target: 'tour-settings', manual: true },
+  // Last, the two things that make a game on a clock bearable: the ship as
+  // an app of its own, and a word from her when she makes port. Each only
+  // where this device shows its card — installed already, or a browser that
+  // cannot, and there is nothing to point at.
+  {
+    text: 'tour.s.install',
+    target: 'install',
+    manual: true,
+    skip: (w) => w.sheet === 'einstellungen' && !w.has('[data-tour="install"]'),
+  },
+  {
+    text: 'tour.s.notify',
+    target: 'notify',
+    manual: true,
+    skip: (w) => w.sheet === 'einstellungen' && !w.has('[data-tour="notify"]'),
+  },
   { text: 'tour.s.done' },
 ]
 

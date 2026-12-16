@@ -46,7 +46,7 @@ export function NotifyCheck() {
   }
 
   return (
-    <div className="paper-card mt-4 flex items-center gap-3 rounded-md px-3.5 py-3">
+    <div className="paper-card mt-4 flex items-center gap-3 rounded-md px-3.5 py-3" data-tour="notify">
       <span className="text-xl leading-none" aria-hidden>
         {state === 'denied' ? '🔕' : '🔔'}
       </span>

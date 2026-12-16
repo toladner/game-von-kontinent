@@ -113,7 +113,13 @@ export function GameScreen() {
   useEffect(() => {
     useHelp.setState({ sheet: kind })
   }, [kind])
-  const [snap, setSnap] = useState<SheetSnap>('peek')
+  const [snap, setSnapAs] = useState<SheetSnap>('peek')
+  /**
+   * A sheet opened on its own account. In the tutorial it opens the whole way:
+   * half a sheet on a phone hides the very line the Kapitän is pointing at.
+   * Dragged by hand, or lowered to show the chart, it goes where it is put.
+   */
+  const setSnap = (s: SheetSnap) => setSnapAs(useGame.getState().practice && s === 'peek' ? 'full' : s)
   const [pigeonFor, setPigeonFor] = useState<string | null>(null)
   const [greeting, setGreeting] = useState(true)
   const [marked, setMarked] = useState<{ portId: string; nonce: number } | null>(null)
@@ -256,7 +262,7 @@ export function GameScreen() {
 
   const close = (s: SheetSnap) => {
     if (s === 'closed') setKind(null)
-    else setSnap(s)
+    else setSnapAs(s)
   }
 
   // Anything that lands while the sheet is open has been read by definition:
@@ -551,7 +557,7 @@ export function GameScreen() {
             // Get out of the way first, then go and find it: the sheet slides
             // to a peek while the plan glides across, and both settle together.
             setMarked((m) => ({ portId: to, nonce: (m?.nonce ?? 0) + 1 }))
-            setSnap('peek')
+            setSnapAs('peek')
           }}
         />
       )}

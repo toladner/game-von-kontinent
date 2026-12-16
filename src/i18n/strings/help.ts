@@ -434,6 +434,18 @@ export const HELP = {
     de: 'Er steht schon am Kai. *Übergeben*, und Prämie und Marktpreis gehören Ihnen',
     en: 'He is waiting on the quay already. *Hand it over*, and premium and market price are yours',
   },
+  'tour.s.compare': {
+    de: 'Nicht jeder Hafen bringt gleich viel. Rechts der Gewinn, darunter die Fahrzeit und welche Waren er nimmt; was er nicht nimmt, bleibt rot vermerkt an Bord. Weiter weg zahlt oft besser, kostet aber Zeit. Vergleichen lohnt',
+    en: 'Not every harbour pays alike. On the right the profit, below it the voyage time and which goods it takes; whatever it does not take is marked in red and stays aboard. Further away often pays better, but costs time. Comparing pays',
+  },
+  'tour.s.install': {
+    de: 'Weiter unten: das Spiel *als App* auf dieses Gerät. Vollbild, ein eigenes Symbol, und man findet es wieder wie seine Pfeife',
+    en: 'Further down: the game *as an app* on this device. Full screen, an icon of its own, and as easy to find again as one’s pipe',
+  },
+  'tour.s.notify': {
+    de: 'Und *Benachrichtigungen*: dann meldet sich Ihr Schiff, wenn es anlegt, auch bei geschlossenem Spiel. *Erlauben*, und mit *Probe* kommt gleich eine zum Ausprobieren',
+    en: 'And *notifications*: your ship then reports when she makes port, even with the game closed. *Allow*, and *Test* sends one straight away to try',
+  },
   'tour.s.map': {
     de: 'Unterwegs ein Blick auf die Karte: Blatt zuschieben und einen *anderen Hafen auf der Karte* antippen',
     en: 'A look at the chart while she sails: push the sheet away and tap *another harbour on the chart*',

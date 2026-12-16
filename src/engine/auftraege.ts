@@ -157,7 +157,7 @@ export function auftragFor(
   const rng = seedFrom(`tutorial:${state.rng.s}:${player.id}:${portId}`)
   for (const goodId of exportsAt(ctx, state, portId)) {
     if ((state.bankStock[goodId] ?? 0) === 0) continue
-    const bound = boundFor(ctx, state, ship, portId, goodId, rng)
+    const bound = boundFor(ctx, state, ship, portId, goodId, rng, TUTORIAL_VOYAGE_MS)
     if (!bound) continue
     return {
       id: `${player.id}:tutorial:${portId}`,
@@ -172,6 +172,13 @@ export function auftragFor(
   }
   return null
 }
+
+/**
+ * How long the tutorial's delivery should take, loading included: long enough
+ * to be a voyage, short enough that a learner is not left waiting for it.
+ * The order nearest the middle of it is chosen.
+ */
+const TUTORIAL_VOYAGE_MS: readonly [number, number] = [60_000, 90_000]
 
 /** Twice the ordinary voyage from now, and never after the season closes. */
 function deadlineFor(state: GameState, sailingMs: number): number {
@@ -192,23 +199,42 @@ function boundFor(
   portId: PortId,
   goodId: GoodId,
   rng: RngState,
+  /** A voyage of about this long, instead of one from the far band: the tutorial's. */
+  within?: readonly [number, number],
 ): { to: PortId; sailingMs: number; premium: number } | null {
   // Sailing times from this berth, as a ship lying here would be quoted them.
   const here = { ...ship, nodeId: portId, voyage: null, cameFrom: null }
   const times = voyageTimesFrom(ctx, state, here)
+  const castOff = castOffMs(state, here)
   const reachable = [...ctx.portsById.keys()]
     .filter((p) => p !== portId && times.has(p))
     .sort((a, b) => times.get(a)! - times.get(b)! || a.localeCompare(b))
-  const [lo, hi] = BAND
-  const band = reachable
-    .slice(Math.floor(reachable.length * lo), Math.ceil(reachable.length * hi))
-    // Somewhere that wants it: a harbour that ships the good itself pays
-    // nothing over the odds for more of it.
-    .filter((p) => !exportsAt(ctx, state, p).includes(goodId))
-  if (band.length === 0) return null
-  const [to] = pick(band, rng)
+  // Somewhere that wants it: a harbour that ships the good itself pays
+  // nothing over the odds for more of it.
+  const wants = (p: PortId) => !exportsAt(ctx, state, p).includes(goodId)
+  let to: PortId | undefined
+  if (within) {
+    const [min, max] = within
+    const mid = (min + max) / 2
+    const off = (p: PortId) => Math.abs(times.get(p)! + castOff - mid)
+    const fitting = reachable.filter((p) => {
+      const ms = times.get(p)! + castOff
+      return wants(p) && ms >= min && ms <= max
+    })
+    // None in the window: the nearest to it will have to do.
+    ;[to] = [...(fitting.length > 0 ? fitting : reachable.filter(wants))].sort(
+      (a, b) => off(a) - off(b) || a.localeCompare(b),
+    )
+  } else {
+    const [lo, hi] = BAND
+    const band = reachable
+      .slice(Math.floor(reachable.length * lo), Math.ceil(reachable.length * hi))
+      .filter(wants)
+    if (band.length > 0) [to] = pick(band, rng)
+  }
+  if (to === undefined) return null
 
-  const sailingMs = times.get(to)! + castOffMs(state, here)
+  const sailingMs = times.get(to)! + castOff
   // Not an order nobody could keep: the season has to last the voyage with
   // room to spare, and the hour never falls after it closes.
   if (state.endsAt > 0 && state.now + 1.25 * sailingMs > state.endsAt) return null
