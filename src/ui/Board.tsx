@@ -1178,7 +1178,19 @@ const Ship = memo(function Ship({
       }}
     >
       {active && <circle cx={0} cy={3} r={11} fill="#fff8e0" opacity={0.55} />}
-      {sailing && <path d="M-16 5 q6 -2 12 0 q-6 2 -12 0" fill="#ffffff" opacity={0.5} />}
+      {/* Das Kielwasser: an der Wasserlinie, und entlang des Kurses nach
+          achtern. Es lag waagerecht auf Deckshöhe und hing, sobald der Kurs
+          schräg lief, als heller Fleck quer neben dem Rumpf. Das Schiff wird
+          nur gespiegelt, nie gedreht; das Kielwasser dreht sich mit dem Kurs,
+          im gespiegelten Rahmen um den Spiegelwinkel. */}
+      {sailing && (
+        <path
+          d="M-2 0 q-7 -1.8 -16 0.2 q9 1.6 16 -0.2 z"
+          transform={`translate(0 8) rotate(${flip === 1 ? deg : 180 - deg})`}
+          fill="#ffffff"
+          opacity={0.55}
+        />
+      )}
       {believed && (
         <>
           {/* Last reported position: a pencilled guess, not a fix. */}
