@@ -9,7 +9,7 @@ import { useGame } from '@app/store'
 import { closeHandbook, startTour, useHelp } from '@app/help'
 import { useT, type Translate } from '@app/locale'
 import { Emph } from './Emph'
-import { GuidePortrait, GuideWire } from './Guide'
+import { GuidePortrait, GuideWire, Stop } from './Guide'
 
 /**
  * Die Spielanleitung: what a merchant needs to know, on one page.
@@ -272,8 +272,8 @@ function HandbookPage() {
               {t('hb.depesche', { n: i + 1 })}
             </p>
             <h2 className="display text-xl leading-tight">{t(s.title)}</h2>
-            <p className="teletype text-ink-soft mt-1 text-[14px] leading-snug italic">
-              „{t(s.quip)}“ {t('guide.stop')}
+            <p className="text-ink-soft mt-1 text-[14px] leading-snug italic">
+              „{t(s.quip)}“ <Stop />
             </p>
             {s.terms && state && <Terms state={state} />}
             <ul className="mt-2 space-y-1.5 text-[14px] leading-snug">

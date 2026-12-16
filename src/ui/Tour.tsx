@@ -6,7 +6,7 @@ import { useGame } from '@app/store'
 import { endTour, openHandbook, useHelp } from '@app/help'
 import { currentLocale, useT } from '@app/locale'
 import { Emph } from './Emph'
-import { GuidePortrait } from './Guide'
+import { GuidePortrait, Stop } from './Guide'
 
 /**
  * The tutorial: Kapitän Pottkieker walks a new merchant through one voyage.
@@ -392,8 +392,8 @@ function Coach() {
               <p className="smallcaps truncate text-[10px] tracking-[0.25em] text-black/50">
                 {t('guide.wire')} · {t('guide.short')}
               </p>
-              <p className="teletype mt-0.5 text-[14px] leading-snug" aria-live="polite">
-                <Emph text={t(current.text)} strong="press-dark font-bold" /> {t('guide.stop')}
+              <p className="text-press mt-0.5 text-[15px] leading-snug font-semibold" aria-live="polite">
+                <Emph text={t(current.text)} strong="press-dark font-bold" /> <Stop />
               </p>
               {blocked && (
                 <p className="text-rot mt-1 text-[13px] leading-snug">{t('tour.closeSheet')}</p>

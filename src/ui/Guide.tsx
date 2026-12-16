@@ -27,15 +27,30 @@ export const GUIDE_TRAITS: PortraitTraits = {
   grey: true,
 }
 
+/**
+ * The *stop* a wire ends on: a code word, not part of the sentence, so it is
+ * set small and pale, and it never goes onto a line of its own.
+ */
+export function Stop() {
+  const { t } = useT()
+  return (
+    <span className="smallcaps text-[11px] font-normal whitespace-nowrap text-black/45">
+      {t('guide.stop')}
+    </span>
+  )
+}
+
 export function GuidePortrait({ size = 48 }: { size?: number }) {
   const { t } = useT()
   return <Portrait traits={GUIDE_TRAITS} size={size} title={t('guide.name')} />
 }
 
 /**
- * One wire from the Kapitän: the form head, his line in the teletype face,
- * and the *stop* a telegram ends on. The same pale-green slip the Makler and
- * the Konjunktur cards are printed on, so his voice is the game's voice.
+ * One wire from the Kapitän: the form head, his line, and the *stop* a
+ * telegram ends on. Set as the Makler speaks — the same pale-green slip, the
+ * same green ink — rather than in the teletype face, which the game keeps
+ * for figures and ledger lines: a whole sentence in it reads as a printout,
+ * not as somebody talking.
  */
 export function GuideWire({ text, className = '' }: { text: string; className?: string }) {
   const { t } = useT()
@@ -44,8 +59,8 @@ export function GuideWire({ text, className = '' }: { text: string; className?: 
       <p className="smallcaps text-[10px] tracking-[0.3em] text-black/50">
         {t('guide.wire')} · {t('guide.short')}
       </p>
-      <p className="teletype mt-1 text-[14px] leading-snug">
-        <Emph text={text} strong="press-dark font-bold" /> {t('guide.stop')}
+      <p className="text-press mt-1 text-[15px] leading-snug font-semibold">
+        <Emph text={text} strong="press-dark font-bold" /> <Stop />
       </p>
     </div>
   )
