@@ -445,7 +445,13 @@ export function PortSheet({
                     <div className="min-w-0 flex-1">
                       {reserved && (
                         <p className="text-rot smallcaps mb-1 flex items-center gap-1.5 text-[11px] font-bold tracking-wide">
-                          {/* The flag that flies over the destination on the
+                          <span className="stamp text-[10px]" aria-hidden>
+                            {t('auftrag.sheet.title')}
+                          </span>
+                          {t('auftrag.sell.reserved', {
+                            port: named(portOf(ctx, reserved.to))[locale],
+                          })}
+                          {/* Behind the port's name, as it flies over that port on the
                               chart and on the crate aboard: one order, one
                               mark, wherever it is seen. */}
                           <svg viewBox="-0.6 -0.6 11.2 12.2" className="h-4 w-4 shrink-0" aria-hidden>
@@ -458,12 +464,6 @@ export function PortSheet({
                               strokeLinejoin="round"
                             />
                           </svg>
-                          <span className="stamp text-[10px]" aria-hidden>
-                            {t('auftrag.sheet.title')}
-                          </span>
-                          {t('auftrag.sell.reserved', {
-                            port: named(portOf(ctx, reserved.to))[locale],
-                          })}
                         </p>
                       )}
                       <Warenkarte
