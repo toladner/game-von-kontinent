@@ -1131,9 +1131,10 @@ function deckTokens(ctx: EngineContext, player: PlayerState, vehicle: VehicleIns
 /**
  * The house flag as the plan flies it over a port with an order bound there:
  * a swallowtail nine wide, four and a half deep, notched a third of the way
- * in. Shared with the crate that order is waiting for, so the two match.
+ * in. Shared with the crate that order is waiting for, and with its line in
+ * the hold, so the three match.
  */
-function portFlag(x: number, y: number, width = 9): string {
+export function portFlag(x: number, y: number, width = 9): string {
   const k = width / 9
   return `M${x} ${y}h${9 * k}l${-2.6 * k} ${2.3 * k}l${2.6 * k} ${2.3 * k}h${-9 * k}z`
 }

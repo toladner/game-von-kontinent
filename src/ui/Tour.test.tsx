@@ -64,10 +64,28 @@ describe('the tutorial', () => {
     expect(useGame.getState().stageOffer()).toBe(true)
     const offer = useGame.getState().state!.players[0]!.auftrag
     expect(offer?.status).toBe('angeboten')
+    // Near enough not to keep a learner waiting, with time to read besides.
+    const now = useGame.getState().state!.now
+    expect(offer!.sailingMs).toBeLessThanOrEqual(120_000)
+    expect(offer!.deadline - now).toBeGreaterThanOrEqual(30 * 60_000)
     act(() => useGame.getState().dispatch({ type: 'acceptAuftrag' }))
     const me = useGame.getState().state!.players[0]!
     expect(me.auftraege).toHaveLength(1)
     expect(flagship(me).cargo.some((c) => c.auftrag === offer!.id)).toBe(true)
+  })
+
+  it('has the exchange speak when the season is opened, on the sheet and in the ±%', () => {
+    act(() => startTour())
+    const chance = useGame.getState().truth!.config.realtime.marketChancePercent
+    act(() => {
+      expect(useGame.getState().stageMarket()).toBe(true)
+    })
+    const game = useGame.getState()
+    expect(game.state!.marketCardId).not.toBeNull()
+    expect(game.state!.saleModifierPercent).toBeGreaterThan(0)
+    expect(game.lastEvents.some((e) => e.type === 'marketTurned')).toBe(true)
+    // The certainty was for this one quotation only.
+    expect(game.truth!.config.realtime.marketChancePercent).toBe(chance)
   })
 
   it('sails the other house by itself, without a word to the learner', () => {
@@ -90,6 +108,7 @@ describe('the tutorial', () => {
   it('is never staged at a real table', () => {
     act(() => useGame.getState().begin(['Ada'], { travel: 'echtzeit', auftraege: true, seed: 'echt' }))
     expect(useGame.getState().stageOffer()).toBe(false)
+    expect(useGame.getState().stageMarket()).toBe(false)
   })
 
   it('says it is a practice, how to leave it, and walks on when the thing is done', async () => {

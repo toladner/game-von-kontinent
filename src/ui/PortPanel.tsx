@@ -42,6 +42,7 @@ import { Emph } from './Emph'
 import { Portrait } from './Portrait'
 import { Sheet, Tabs, type SheetSnap } from './Sheet'
 import { PLAYER_COLORS } from '@app/store'
+import { portFlag } from './Board'
 import { useT, type Translate } from '@app/locale'
 import { named, type Localized } from '@i18n/locale'
 import type { MsgKey } from '@i18n'
@@ -444,6 +445,19 @@ export function PortSheet({
                     <div className="min-w-0 flex-1">
                       {reserved && (
                         <p className="text-rot smallcaps mb-1 flex items-center gap-1.5 text-[11px] font-bold tracking-wide">
+                          {/* The flag that flies over the destination on the
+                              chart and on the crate aboard: one order, one
+                              mark, wherever it is seen. */}
+                          <svg viewBox="-0.6 -0.6 11.2 12.2" className="h-4 w-4 shrink-0" aria-hidden>
+                            <line x1={1} y1={11} x2={1} y2={0.3} stroke="#2a2118" strokeWidth={0.9} strokeLinecap="round" />
+                            <path
+                              d={portFlag(1, 0.3)}
+                              fill={PLAYER_COLORS[player.colorIndex % PLAYER_COLORS.length]!.ink}
+                              stroke="#2a2118"
+                              strokeWidth={0.5}
+                              strokeLinejoin="round"
+                            />
+                          </svg>
                           <span className="stamp text-[10px]" aria-hidden>
                             {t('auftrag.sheet.title')}
                           </span>

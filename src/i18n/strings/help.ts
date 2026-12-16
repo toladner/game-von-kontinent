@@ -339,8 +339,8 @@ export const HELP = {
     en: 'At the top right the *season* is running out. Tap it',
   },
   'tour.s.seasonSheet': {
-    de: 'Hier steht, wann die Saison schließt und was der *Weltmarkt* treibt. Die ±%-Anzeige oben sagt dasselbe in kurz. Wie ich',
-    en: 'Here is when the season closes and what the *world market* is up to. The ±% in the strip says the same, briefly. Like me',
+    de: 'Hier steht, wann die Saison schließt und was der *Weltmarkt* treibt. Eben hat die Börse gemeldet: das gilt für alle Verkäufe, bis zur nächsten Notierung. Die ±%-Anzeige oben sagt dasselbe in kurz. Wie ich',
+    en: 'Here is when the season closes and what the *world market* is up to. The exchange has just reported: it holds for every sale until the next quotation. The ±% in the strip says the same, briefly. Like me',
   },
   'tour.s.news': {
     de: 'Ein Telegramm! Die rote Zahl oben zählt, was neu über den Draht kam. Tippen Sie auf die *Nachrichten*: dort steht alles, was geschieht. Auch das, was Sie lieber nicht wüssten',

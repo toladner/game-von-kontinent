@@ -215,6 +215,13 @@ interface Store {
    * offer here.
    */
   stageOffer: () => boolean
+  /**
+   * Practice table only: the exchange speaks now, with a card that moves
+   * prices and nothing else, a rise where the deck has one. For the lesson on
+   * the season sheet, which has nothing to show while the market is silent.
+   * Through the engine's own quotation, so the sheet and the ±% follow.
+   */
+  stageMarket: () => boolean
   host: (
     seat: Seat,
     options: BeginOptions & { joinPolicy: JoinPolicy; sicht?: 'normal' | 'realistisch' },
@@ -952,6 +959,37 @@ export const useGame = create<Store>((set, get) => ({
     }
     set({ truth: next, state: projectFor(next, localActing) })
     return true
+  },
+
+  stageMarket() {
+    const { truth, practice } = get()
+    if (!practice || !truth || truth.config.travel !== 'echtzeit') return false
+    if (truth.marketCardId) return true
+    const pricesOnly = (id: string) => {
+      const card = ctx.cardsById.get(id)
+      return !!card && card.effects.length > 0 && card.effects.every((e) => e.kind === 'salePriceDelta')
+    }
+    const rises = (id: string) =>
+      ctx.cardsById.get(id)!.effects.reduce((n, e) => n + (e.kind === 'salePriceDelta' ? e.percent : 0), 0) > 0
+    const card = truth.deck.find((id) => pricesOnly(id) && rises(id)) ?? truth.deck.find(pricesOnly)
+    if (!card) return false
+    const realtime = truth.config.realtime
+    // Due now, and certain to speak: the card on top, the session lapsed, and
+    // the half chance of a quiet one set aside for this one quotation.
+    const staged = {
+      ...truth,
+      deck: [card, ...truth.deck.filter((id) => id !== card)],
+      marketSince: truth.now - realtime.marketIntervalMinutes * 60_000,
+      config: { ...truth.config, realtime: { ...realtime, marketChancePercent: 100 } },
+    }
+    set({ truth: staged, state: projectFor(staged, get().localActing) })
+    // A tick no later than the table's own clock is no tick at all.
+    get().dispatch({ type: 'tick', at: Math.max(Date.now(), truth.now + 1) })
+    const after = get().truth
+    if (!after) return false
+    const restored = { ...after, config: { ...after.config, realtime } }
+    set({ truth: restored, state: projectFor(restored, get().localActing) })
+    return after.marketCardId === card
   },
 
   async host(seat, options) {

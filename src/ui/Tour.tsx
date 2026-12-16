@@ -138,7 +138,16 @@ export const STEPS: readonly Step[] = [
   { text: 'tour.s.underway', target: 'voyage', manual: true },
   { text: 'tour.s.house', target: 'house', done: (w) => w.sheet === 'kontor' },
   { text: 'tour.s.kontor', manual: true },
-  { text: 'tour.s.season', target: 'season', done: (w) => w.sheet === 'runde' },
+  {
+    text: 'tour.s.season',
+    target: 'season',
+    done: (w) => w.sheet === 'runde',
+    // The exchange speaks as the season is opened, so the sheet and the ±%
+    // beside it have something to say: a silent market teaches nothing.
+    enter: () => {
+      useGame.getState().stageMarket()
+    },
+  },
   { text: 'tour.s.seasonSheet', target: 'market', manual: true },
   {
     text: 'tour.s.news',

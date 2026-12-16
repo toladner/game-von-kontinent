@@ -166,7 +166,12 @@ export function auftragFor(
       to: bound.to,
       premium: bound.premium,
       sailingMs: bound.sailingMs,
-      deadline: deadlineFor(state, bound.sailingMs),
+      // Time to read as well as to sail: on the practice table's quick clock
+      // twice the voyage ran out while the lesson was still being read.
+      deadline: Math.max(
+        deadlineFor(state, bound.sailingMs),
+        Math.min(state.now + TUTORIAL_DEADLINE_MS, state.endsAt > 0 ? state.endsAt : Infinity),
+      ),
       status: 'angeboten',
     }
   }
@@ -179,6 +184,8 @@ export function auftragFor(
  * The order nearest the middle of it is chosen.
  */
 const TUTORIAL_VOYAGE_MS: readonly [number, number] = [60_000, 90_000]
+/** And at least this long to deliver it in, the reading included. */
+const TUTORIAL_DEADLINE_MS = 30 * 60_000
 
 /** Twice the ordinary voyage from now, and never after the season closes. */
 function deadlineFor(state: GameState, sailingMs: number): number {
