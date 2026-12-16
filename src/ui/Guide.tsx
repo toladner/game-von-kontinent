@@ -60,7 +60,7 @@ export function GuideWire({ text, className = '' }: { text: string; className?: 
         {t('guide.wire')} · {t('guide.short')}
       </p>
       <p className="text-press mt-1 text-[15px] leading-snug font-semibold">
-        <Emph text={text} strong="press-dark font-bold" /> <Stop />
+        <Emph text={text} strong="press-dark font-bold" />{'\u00a0'}<Stop />
       </p>
     </div>
   )

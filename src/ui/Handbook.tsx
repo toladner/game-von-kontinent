@@ -274,7 +274,7 @@ function HandbookPage() {
             </p>
             <h2 className="display text-xl leading-tight">{t(s.title)}</h2>
             <p className="text-ink-soft mt-1 text-[14px] leading-snug italic">
-              „{t(s.quip)}“ <Stop />
+              „{t(s.quip)}“{'\u00a0'}<Stop />
             </p>
             {s.terms && state && <Terms state={state} />}
             <ul className="mt-2 space-y-1.5 text-[14px] leading-snug">

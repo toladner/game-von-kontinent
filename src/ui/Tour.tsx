@@ -298,14 +298,13 @@ function Coach() {
     return () => clearInterval(id)
   }, [step, current, last])
 
-  // Under the header by default; to the foot of the screen when that would
-  // cover what is being pointed at.
+  // On the far side of the screen from what is being pointed at, so the ring
+  // and the thing inside it are never under the card. Nothing pointed at:
+  // under the header, where it covers least.
   useLayoutEffect(() => {
-    const height = card.current?.offsetHeight ?? 160
-    const top = 100
-    const overlapsTop = rect !== null && rect.top < top + height + 12
-    const overlapsBottom = rect !== null && rect.bottom > window.innerHeight - height - 24
-    setBelow(overlapsTop && !overlapsBottom)
+    if (rect === null) return setBelow(false)
+    const middle = rect.top + rect.height / 2
+    setBelow(middle < window.innerHeight / 2)
   }, [rect, folded, step])
 
   const fromGame = useGame((s) => s.practiceReturn !== 'title')
@@ -359,78 +358,79 @@ function Coach() {
           </button>
         </div>
       ) : (
+        // The card is the Kapitän's slip itself: one line saying what this is
+        // and how far along, his words, and the ways on and out. Kept short
+        // on a phone, where every line of it is a line of the game hidden.
         <div
           ref={card}
           role="dialog"
           aria-label={t('tour.title')}
           data-tour-step={step}
-          className="paper anim-rise fixed inset-x-0 z-[55] mx-auto w-[calc(100%-1.5rem)] max-w-md rounded-lg px-3 pt-2 pb-2.5 shadow-2xl lg:mr-[412px]"
+          className="paper-slip anim-rise fixed inset-x-0 z-[55] mx-auto w-[calc(100%-1rem)] max-w-md rounded-lg border border-black/20 px-3 pt-1.5 pb-1.5 shadow-2xl lg:mr-[412px]"
           style={
             below
-              ? { bottom: 'calc(var(--safe-b, 0px) + 0.75rem)' }
+              ? { bottom: 'calc(var(--safe-b, 0px) + 0.5rem)' }
               : { top: 'calc(var(--safe-t, 0px) + 100px)' }
           }
         >
           <div className="flex items-center gap-2">
-            <span className="stamp text-rot border-rot rounded-[2px] border px-1.5 text-[10px] smallcaps tracking-[0.2em]">
-              {t('tour.badge')}
-            </span>
-            <span className="tnum text-ink-soft text-[11px]">
-              {t('tour.step', { n: step + 1, total: STEPS.length })}
-            </span>
+            <GuidePortrait size={30} />
+            <p className="smallcaps min-w-0 flex-1 truncate text-[10px] tracking-[0.18em]">
+              <span className="text-rot font-bold">{t('tour.badge')}</span>{' '}
+              <span className="tnum text-black/50">
+                {t('tour.step', { n: step + 1, total: STEPS.length })}
+              </span>
+            </p>
             <button
               type="button"
-              className="text-ink-soft ml-auto min-h-7 px-1 text-[11px] underline"
+              className="min-h-7 shrink-0 px-1 text-[11px] text-black/55 underline"
               onClick={() => useHelp.setState({ folded: true })}
             >
               {t('tour.hide')} ▴
             </button>
           </div>
 
-          <div className="mt-1.5 flex items-start gap-2">
-            <GuidePortrait size={44} />
-            <div className="paper-slip min-w-0 flex-1 rounded-sm px-2.5 py-1.5">
-              <p className="smallcaps truncate text-[10px] tracking-[0.25em] text-black/50">
-                {t('guide.wire')} · {t('guide.short')}
-              </p>
-              <p className="text-press mt-0.5 text-[15px] leading-snug font-semibold" aria-live="polite">
-                <Emph text={t(current.text)} strong="press-dark font-bold" /> <Stop />
-              </p>
-              {blocked && (
-                <p className="text-rot mt-1 text-[13px] leading-snug">{t('tour.closeSheet')}</p>
-              )}
-            </div>
-          </div>
+          <p className="text-press mt-0.5 text-[15px] leading-snug font-semibold" aria-live="polite">
+            <Emph text={t(current.text)} strong="press-dark font-bold" />{'\u00a0'}<Stop />
+          </p>
+          {blocked && <p className="text-rot mt-0.5 text-[13px] leading-snug">{t('tour.closeSheet')}</p>}
 
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <button type="button" className="btn btn-sm !min-h-8 !py-1 !px-2.5 text-[12px]" onClick={openHandbook}>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3">
+            <button type="button" className="min-h-8 text-[12px] text-black/60 underline" onClick={openHandbook}>
               {t('hb.open')}
             </button>
-            <button
-              type="button"
-              className={`btn btn-sm !min-h-8 !py-1 !px-2.5 text-[12px] ${last ? 'btn-primary' : ''}`}
-              onClick={endTour}
-            >
-              {t(fromGame ? 'tour.endBack' : 'tour.end')}
-            </button>
             {last ? (
-              <button
-                type="button"
-                className="btn btn-sm !min-h-8 !py-1 ml-auto !px-3 text-[12px]"
-                onClick={() => useHelp.setState({ folded: true })}
-              >
-                {t('tour.keepGoing')}
-              </button>
-            ) : (
-              current.manual && (
+              <>
                 <button
                   type="button"
-                  className="btn btn-sm !min-h-8 !py-1 btn-primary ml-auto !px-4 text-[12px]"
-                  onClick={() => useHelp.setState({ step: step + 1 })}
+                  className="min-h-8 text-[12px] text-black/60 underline"
+                  onClick={() => useHelp.setState({ folded: true })}
                 >
-                  {t('tour.next')}
+                  {t('tour.keepGoing')}
                 </button>
-              )
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary ml-auto !min-h-8 !px-3 !py-1 text-[12px]"
+                  onClick={endTour}
+                >
+                  {t(fromGame ? 'tour.endBack' : 'tour.end')}
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="min-h-8 text-[12px] text-black/60 underline" onClick={endTour}>
+                  {t(fromGame ? 'tour.endBack' : 'tour.end')}
+                </button>
+                {current.manual && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-primary ml-auto !min-h-8 !px-4 !py-1 text-[12px]"
+                    onClick={() => useHelp.setState({ step: step + 1 })}
+                  >
+                    {t('tour.next')}
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>
