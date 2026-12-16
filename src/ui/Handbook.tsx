@@ -272,7 +272,7 @@ function HandbookPage() {
               {t('hb.depesche', { n: i + 1 })}
             </p>
             <h2 className="display text-xl leading-tight">{t(s.title)}</h2>
-            <p className="teletype text-ink-soft mt-1 text-[12px] leading-snug italic">
+            <p className="teletype text-ink-soft mt-1 text-[14px] leading-snug italic">
               „{t(s.quip)}“ {t('guide.stop')}
             </p>
             {s.terms && state && <Terms state={state} />}

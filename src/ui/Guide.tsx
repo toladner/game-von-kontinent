@@ -41,10 +41,10 @@ export function GuideWire({ text, className = '' }: { text: string; className?: 
   const { t } = useT()
   return (
     <div className={`paper-slip rounded-sm px-3 py-2 ${className}`}>
-      <p className="smallcaps text-[9px] tracking-[0.3em] text-black/50">
+      <p className="smallcaps text-[10px] tracking-[0.3em] text-black/50">
         {t('guide.wire')} · {t('guide.short')}
       </p>
-      <p className="teletype mt-1 text-[13px] leading-snug">
+      <p className="teletype mt-1 text-[14px] leading-snug">
         <Emph text={text} strong="press-dark font-bold" /> {t('guide.stop')}
       </p>
     </div>
