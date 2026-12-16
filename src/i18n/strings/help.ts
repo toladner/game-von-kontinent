@@ -343,8 +343,24 @@ export const HELP = {
     en: 'Here is when the season closes and what the *world market* is up to. The ±% in the strip says the same, briefly. Like me',
   },
   'tour.s.news': {
-    de: 'Tippen Sie auf die *Nachrichten*. Alles, was geschieht, steht dort. Auch das, was Sie lieber nicht wüssten',
-    en: 'Tap the *News*. Everything that happens is there. Including what you would rather not know',
+    de: 'Ein Telegramm! Die rote Zahl oben zählt, was neu über den Draht kam. Tippen Sie auf die *Nachrichten*: dort steht alles, was geschieht. Auch das, was Sie lieber nicht wüssten',
+    en: 'A telegram! The red figure at the top counts what has come over the wire. Tap the *News*: everything that happens is there. Including what you would rather not know',
+  },
+  'tour.s.reply': {
+    de: 'Konsul Krösus wird frech. Antworten Sie ihm: ins Formular *Telegramm an alle* schreiben und *Aufgeben*. Kurz fassen, jedes Wort kostet',
+    en: 'Consul Croesus is getting cheeky. Answer him: write in the *Telegram to all* form and *Hand it in*. Keep it short; every word costs',
+  },
+  'tour.s.replied': {
+    de: 'Und schon hat er geantwortet. Der Mann schläft nie, er zählt nachts sein Geld. So redet man am Tisch miteinander, und alle lesen mit',
+    en: 'And he has answered already. The man never sleeps; he counts his money at night. That is how a table talks, and everyone reads along',
+  },
+  'tour.rival.wire': {
+    de: 'Willkommen im Geschäft, Lehrling. Die besten Häfen sind leider schon vergeben. Gruß, Krösus',
+    en: 'Welcome to the trade, apprentice. The best harbours are taken, I am afraid. Regards, Croesus',
+  },
+  'tour.rival.answer': {
+    de: 'Mutige Worte. Wir sehen uns in der Rangliste. Krösus',
+    en: 'Brave words. See you in the standings. Croesus',
   },
   'tour.s.arrive': {
     de: 'Blatt zuschieben und warten, bis das Schiff einläuft. Ein paar Sekunden nur. Früher waren es Wochen, und wir hatten nicht einmal Nachrichten',

@@ -23,6 +23,7 @@ export function TelegramForm({ onSend }: { onSend: (text: string) => void }) {
 
   return (
     <form
+      data-tour="telegram"
       className="mb-3 rounded-[2px] border border-black/15 bg-black/[0.03] px-2.5 py-2"
       onSubmit={(event) => {
         event.preventDefault()

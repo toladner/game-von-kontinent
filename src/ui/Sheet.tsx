@@ -202,11 +202,15 @@ export function Sheet({
           {snap === 'full' ? '▾' : '▴'}
         </button>
         {/* The rail is always full height, so collapsing it means nothing —
-            what a wide screen needs is a way to put it away entirely. */}
+            what a wide screen needs is a way to put it away entirely. A
+            phone wants it too: dragging the grip down is a gesture nobody
+            is told about, and a sheet over the map is in the way of the
+            harbour button. */}
         <button
-          className="btn btn-sm hidden !px-2 !py-0.5 text-xs lg:block"
+          className="btn btn-sm !px-2 !py-0.5 text-xs"
           onClick={() => onSnap('closed')}
           aria-label={t('ui.close')}
+          data-tour="sheet-close"
         >
           ✕
         </button>

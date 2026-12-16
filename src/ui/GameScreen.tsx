@@ -108,6 +108,7 @@ export function GameScreen() {
   const targets = state.phase === 'move' ? legalSteps(ctx, player) : []
 
   const [kind, setKind] = useState<SheetKind>(null)
+  const wide = useWide()
   // The tutorial waits on sheets being opened, and cannot see them otherwise.
   useEffect(() => {
     useHelp.setState({ sheet: kind })
@@ -464,7 +465,12 @@ export function GameScreen() {
           absolute Ebenen übereinander, jede mit einem von Hand gewählten
           Abstand vom unteren Rand; hier ist es eine Spalte, die sich selbst
           staffelt und mitwandert, wenn eine der beiden fehlt. */}
-      {seated && kind === null && (
+      {/* On a phone an open sheet covers the foot of the screen, so the bar
+          steps aside for it. On a wide screen the sheet is a rail at the
+          side and the bar stands clear of it: the harbour button has no
+          reason to vanish because the news is open. Dice play keeps the
+          old rule — its bar is the next move, and that waits for the sheet. */}
+      {seated && (kind === null || (wide && realtime)) && (
         <div
           className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 px-4 lg:right-[400px]"
           style={{ paddingBottom: 'calc(var(--safe-b) + 1rem)' }}
@@ -614,8 +620,8 @@ export function GameScreen() {
           onSnap={close}
           // Nur wo jemand am anderen Ende sitzt: ein Tisch über das Netz,
           // und ein eigener Platz daran. An einem Gerät telegrafierte man
-          // sich selbst.
-          onSend={net && seated ? (text) => dispatch({ type: 'telegramm', text }) : null}
+          // sich selbst — außer im Tutorial, wo Konsul Krösus mitliest.
+          onSend={(net || practice) && seated ? (text) => dispatch({ type: 'telegramm', text }) : null}
         />
       )}
 
@@ -946,6 +952,22 @@ function MarketCell({ percent, onOpen }: { percent: number; onOpen: () => void }
       </span>
     </button>
   )
+}
+
+/** Whether sheets are a rail at the side (the `lg` breakpoint) rather than over the map. */
+function useWide(): boolean {
+  const query = '(min-width: 64rem)'
+  const [wide, setWide] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia?.(query).matches === true,
+  )
+  useEffect(() => {
+    const list = window.matchMedia?.(query)
+    if (!list) return
+    const change = () => setWide(list.matches)
+    list.addEventListener('change', change)
+    return () => list.removeEventListener('change', change)
+  }, [])
+  return wide
 }
 
 /** Counts up whenever the key changes, to trigger a one-off camera move. */

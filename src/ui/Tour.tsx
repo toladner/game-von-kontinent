@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { GameState, PlayerState } from '@engine/state'
 import { flagship } from '@engine/state'
-import type { MsgKey } from '@i18n'
+import { t as translate, type MsgKey } from '@i18n'
 import { useGame } from '@app/store'
 import { endTour, openHandbook, useHelp } from '@app/help'
-import { useT } from '@app/locale'
+import { currentLocale, useT } from '@app/locale'
 import { Emph } from './Emph'
 import { GuidePortrait } from './Guide'
 
@@ -64,6 +64,23 @@ const firstLot = '[data-tour="cargo"] > *'
 const onTab = (id: string, then: string) => (w: World) => (w.has(tab(id)) ? then : `tab-${id}`)
 
 /**
+ * Konsul Krösus puts a wire on the line. Once only: the step may be entered
+ * again after a remount, and a rival who repeats himself is no rival.
+ */
+function rivalWires(key: MsgKey): void {
+  const game = useGame.getState()
+  const rival = game.state?.players[1]
+  if (!rival) return
+  const text = translate(currentLocale(), key)
+  if (game.log.some((l) => l.kind === 'telegramm' && l.text === text)) return
+  game.dispatch({ type: 'telegramm', text, by: rival.id })
+}
+
+/** Whether the learner has handed a telegram in. */
+const wired = (me: PlayerState) =>
+  useGame.getState().log.some((l) => l.kind === 'telegramm' && l.cause === me.id)
+
+/**
  * One voyage in three legs, each asking a little more than the last.
  *
  * Out of the home port with two goods; at the first harbour sell one and load
@@ -96,7 +113,20 @@ export const STEPS: readonly Step[] = [
   { text: 'tour.s.kontor', manual: true },
   { text: 'tour.s.season', target: 'season', done: (w) => w.sheet === 'runde' },
   { text: 'tour.s.seasonSheet', target: 'market', manual: true },
-  { text: 'tour.s.news', target: 'news', done: (w) => w.sheet === 'nachrichten' },
+  {
+    text: 'tour.s.news',
+    target: 'news',
+    // The rival wires first, so the paper has something to open on and the
+    // red count on the strip has something to count.
+    enter: () => rivalWires('tour.rival.wire'),
+    done: (w) => w.sheet === 'nachrichten',
+  },
+  { text: 'tour.s.reply', target: 'telegram', done: (w) => wired(w.me) },
+  {
+    text: 'tour.s.replied',
+    manual: true,
+    enter: () => rivalWires('tour.rival.answer'),
+  },
   {
     text: 'tour.s.arrive',
     target: 'voyage',
@@ -244,14 +274,13 @@ function Coach() {
         return
       }
       const target = typeof current.target === 'function' ? current.target(w) : current.target
-      const el = target ? visible(selectorOf(target)) : null
+      const wanted = target ? visible(selectorOf(target)) : null
       // Asked for but not to be had: a sheet is over it, or it is not drawn
-      // while one is open. The learner is told to put the sheet away.
-      setBlocked(
-        target !== undefined &&
-          w.sheet !== null &&
-          (el === null || !covers(el)),
-      )
+      // while one is open. The learner is told to put the sheet away, and
+      // the ring goes round the ✕ that does it.
+      const blocked = target !== undefined && w.sheet !== null && (wanted === null || !covers(wanted))
+      setBlocked(blocked)
+      const el = blocked ? visible('[data-tour="sheet-close"]') : wanted
       if (el && scrolled.current !== step) {
         scrolled.current = step
         el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
