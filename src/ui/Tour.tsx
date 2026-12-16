@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from 'react'
 import type { GameState, PlayerState } from '@engine/state'
 import { flagship } from '@engine/state'
 import { t as translate, type MsgKey } from '@i18n'
@@ -232,6 +240,83 @@ export function Tour() {
   return <Coach />
 }
 
+/**
+ * Drag an island about by hand, kept inside the window.
+ *
+ * A press only becomes a drag once the finger has travelled a little, so a
+ * tap on a button inside the handle is still a tap; and once it has, the
+ * click that would end it is swallowed, so letting go over a button does not
+ * press it. On a phone the islands are as wide as the screen, which leaves
+ * them only up and down.
+ */
+function useDrag(box: RefObject<HTMLElement | null>) {
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
+  const press = useRef<{ dx: number; dy: number; x: number; y: number; moving: boolean } | null>(null)
+  const swallow = useRef(false)
+
+  const clamp = (x: number, y: number) => {
+    const w = box.current?.offsetWidth ?? 0
+    const h = box.current?.offsetHeight ?? 0
+    return {
+      x: Math.min(Math.max(8, x), Math.max(8, window.innerWidth - w - 8)),
+      y: Math.min(Math.max(8, y), Math.max(8, window.innerHeight - h - 8)),
+    }
+  }
+
+  // A window made smaller keeps the island inside it.
+  useEffect(() => {
+    const fit = () => setPos((p) => (p ? clamp(p.x, p.y) : p))
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [])
+
+  const handlers = {
+    onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
+      const r = box.current?.getBoundingClientRect()
+      if (!r) return
+      swallow.current = false
+      press.current = { dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY, moving: false }
+    },
+    onPointerMove: (e: ReactPointerEvent<HTMLElement>) => {
+      const p = press.current
+      if (!p) return
+      if (!p.moving) {
+        if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 6) return
+        p.moving = true
+        // Captured only now: captured from the start, the click would land on
+        // the handle and never reach the button that was tapped.
+        e.currentTarget.setPointerCapture(e.pointerId)
+      }
+      setPos(clamp(e.clientX - p.dx, e.clientY - p.dy))
+    },
+    onPointerUp: () => {
+      // Only the click that follows this very release: a touch drag sends
+      // none, and a flag left standing would eat the next honest tap.
+      if (press.current?.moving) {
+        swallow.current = true
+        setTimeout(() => (swallow.current = false), 0)
+      }
+      press.current = null
+    },
+    onPointerCancel: () => {
+      press.current = null
+    },
+    onClickCapture: (e: ReactMouseEvent<HTMLElement>) => {
+      if (!swallow.current) return
+      swallow.current = false
+      e.stopPropagation()
+      e.preventDefault()
+    },
+  }
+
+  return {
+    pos,
+    handlers,
+    dragging: () => press.current?.moving === true,
+    reset: () => setPos(null),
+  }
+}
+
 function Coach() {
   const { t } = useT()
   const step = useHelp((s) => s.step)
@@ -239,7 +324,13 @@ function Coach() {
   const [rect, setRect] = useState<DOMRect | null>(null)
   const [below, setBelow] = useState(false)
   const [blocked, setBlocked] = useState(false)
+  /** Whether the place the card was dragged to stands, or the ring lies beneath it. */
+  const [placed, setPlaced] = useState(true)
   const card = useRef<HTMLDivElement>(null)
+  const tab = useRef<HTMLDivElement>(null)
+  const cardDrag = useDrag(card)
+  const tabDrag = useDrag(tab)
+  const pos = cardDrag.pos
   const mark = useRef<Mark>({ uids: [] })
   const entered = useRef(-1)
   const scrolled = useRef(-1)
@@ -301,11 +392,42 @@ function Coach() {
   // On the far side of the screen from what is being pointed at, so the ring
   // and the thing inside it are never under the card. Nothing pointed at:
   // under the header, where it covers least.
+  //
+  // A place the learner dragged it to holds from step to step, until the
+  // thing pointed at turns up beneath it: then it gives way for that step,
+  // and comes back for the next. Never checked mid-drag, or the card would
+  // jump out from under the finger.
   useLayoutEffect(() => {
+    const box = card.current
+    if (pos && box && !cardDrag.dragging()) {
+      const w = box.offsetWidth
+      const h = box.offsetHeight
+      setPlaced(
+        rect === null ||
+          rect.bottom < pos.y ||
+          rect.top > pos.y + h ||
+          rect.right < pos.x ||
+          rect.left > pos.x + w,
+      )
+    }
     if (rect === null) return setBelow(false)
     const middle = rect.top + rect.height / 2
     setBelow(middle < window.innerHeight / 2)
   }, [rect, folded, step])
+
+  // Folding always lands the tab at the top in the middle, where it is looked
+  // for; the card keeps its own place and comes back to it on unfolding.
+  useEffect(() => {
+    if (folded) tabDrag.reset()
+  }, [folded])
+
+  // A fresh drag puts the card where the finger leaves it, whatever lay
+  // beneath it before.
+  useEffect(() => {
+    if (pos) setPlaced(true)
+  }, [pos])
+
+  const moved = pos !== null && placed
 
   const fromGame = useGame((s) => s.practiceReturn !== 'title')
 
@@ -330,10 +452,19 @@ function Coach() {
 
       {folded ? (
         // Folded to a tab that says what it is and what a tap on it does:
-        // a portrait alone was a face nobody thought to press.
+        // a portrait alone was a face nobody thought to press. No way out on
+        // it: a tab this small is tapped by accident, and ending the tutorial
+        // is one unfold away.
         <div
-          className="paper anim-rise fixed left-1/2 z-[55] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full p-1 shadow-xl"
-          style={{ top: 'calc(var(--safe-t, 0px) + 100px)' }}
+          ref={tab}
+          data-tour-tab
+          className="paper anim-rise fixed left-1/2 z-[55] flex -translate-x-1/2 touch-none items-center gap-1 whitespace-nowrap rounded-full p-1 shadow-xl select-none"
+          style={
+            tabDrag.pos
+              ? { left: tabDrag.pos.x, top: tabDrag.pos.y, translate: 'none' }
+              : { top: 'calc(var(--safe-t, 0px) + 100px)' }
+          }
+          {...tabDrag.handlers}
         >
           <button
             type="button"
@@ -349,13 +480,6 @@ function Coach() {
               {t('tour.unfold')} ▾
             </span>
           </button>
-          <button
-            type="button"
-            className="text-ink-soft min-h-8 rounded-full px-2 text-[11px] underline"
-            onClick={endTour}
-          >
-            {t('tour.end')}
-          </button>
         </div>
       ) : (
         // The card is the Kapitän's slip itself: one line saying what this is
@@ -366,28 +490,39 @@ function Coach() {
           role="dialog"
           aria-label={t('tour.title')}
           data-tour-step={step}
-          className="paper-slip anim-rise fixed inset-x-0 z-[55] mx-auto w-[calc(100%-1rem)] max-w-md rounded-lg border border-black/20 px-3 pt-1.5 pb-1.5 shadow-2xl lg:mr-[412px]"
+          className="paper-slip anim-rise fixed inset-x-0 z-[55] mx-auto w-[calc(100%-1rem)] max-w-md rounded-lg border border-black/20 px-3 pt-1 pb-1.5 shadow-2xl lg:mr-[412px]"
           style={
-            below
-              ? { bottom: 'calc(var(--safe-b, 0px) + 0.5rem)' }
-              : { top: 'calc(var(--safe-t, 0px) + 100px)' }
+            moved
+              ? { left: pos!.x, top: pos!.y, right: 'auto', bottom: 'auto', margin: 0 }
+              : below
+                ? { bottom: 'calc(var(--safe-b, 0px) + 0.5rem)' }
+                : { top: 'calc(var(--safe-t, 0px) + 100px)' }
           }
         >
-          <div className="flex items-center gap-2">
-            <GuidePortrait size={30} />
-            <p className="smallcaps min-w-0 flex-1 truncate text-[10px] tracking-[0.18em]">
-              <span className="text-rot font-bold">{t('tour.badge')}</span>{' '}
-              <span className="tnum text-black/50">
-                {t('tour.step', { n: step + 1, total: STEPS.length })}
-              </span>
-            </p>
-            <button
-              type="button"
-              className="min-h-7 shrink-0 px-1 text-[11px] text-black/55 underline"
-              onClick={() => useHelp.setState({ folded: true })}
-            >
-              {t('tour.hide')} ▴
-            </button>
+          {/* The header is the handle, as the grip above it says: drag the
+              card anywhere it is in the way of. The buttons on it stay
+              buttons. */}
+          <div
+            className="cursor-grab touch-none select-none active:cursor-grabbing"
+            {...cardDrag.handlers}
+          >
+            <div className="mx-auto h-1 w-8 rounded-full bg-black/20" aria-hidden />
+            <div className="flex items-center gap-2">
+              <GuidePortrait size={30} />
+              <p className="smallcaps min-w-0 flex-1 truncate text-[10px] tracking-[0.18em]">
+                <span className="text-rot font-bold">{t('tour.badge')}</span>{' '}
+                <span className="tnum text-black/50">
+                  {t('tour.step', { n: step + 1, total: STEPS.length })}
+                </span>
+              </p>
+              <button
+                type="button"
+                className="min-h-7 shrink-0 px-1 text-[11px] text-black/55 underline"
+                onClick={() => useHelp.setState({ folded: true })}
+              >
+                {t('tour.hide')} ▴
+              </button>
+            </div>
           </div>
 
           <p className="text-press mt-0.5 text-[15px] leading-snug font-semibold" aria-live="polite">
