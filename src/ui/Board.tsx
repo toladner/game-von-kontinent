@@ -11,7 +11,7 @@ import land from '@content/geo/land.json'
 import { PLAYER_COLORS } from '@app/store'
 import { CATEGORY_INK } from './Cargo'
 import { deckLoad, heapSeed, MAX_DECK_LOAD, shuffled } from './deckLoad'
-import { lotForAuftrag, takenAuftraege } from '@engine/auftraege'
+import { claimedLots } from '@engine/auftraege'
 
 const BOARD_W = 1200
 
@@ -1109,11 +1109,8 @@ const SeaAndLand = memo(function SeaAndLand({
  * on top of the heap where their flags show.
  */
 function deckTokens(ctx: EngineContext, player: PlayerState, vehicle: VehicleInstance): string {
-  const flagged = new Set(
-    vehicle.id === flagship(player).id
-      ? takenAuftraege(player).flatMap((o) => lotForAuftrag(vehicle.cargo, o) ?? [])
-      : [],
-  )
+  const claimed = vehicle.id === flagship(player).id ? claimedLots(player, vehicle.cargo) : new Map()
+  const flagged = new Set(vehicle.cargo.filter((c) => claimed.has(c.uid)))
   const rest = shuffled(
     vehicle.cargo.filter((c) => !flagged.has(c)),
     heapSeed(vehicle.id, vehicle.cargo),

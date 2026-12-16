@@ -20,7 +20,7 @@ import {
   closureAt,
 } from '@engine/selectors'
 import { exportsAt } from '@engine/market'
-import { takenAuftraege } from '@engine/auftraege'
+import { claimedLots, takenAuftraege } from '@engine/auftraege'
 import { durationText } from './useNow'
 import { goodOf, portOf } from '@engine/context'
 import type { EngineContext } from '@engine/context'
@@ -228,6 +228,8 @@ export function PortSheet({
   const [confirmSell, setConfirmSell] = useState<string | null>(null)
   const offer = player.auftrag ?? null
   const inHand = takenAuftraege(player)
+  // One lot marked to each order, and the rest of that good plain cargo.
+  const claimed = claimedLots(player, flagship(player).cargo)
   // Buying something takes the warning away again.
   useEffect(() => {
     if (!empty) setConfirmEmpty(false)
@@ -432,9 +434,7 @@ export function PortSheet({
                 // Asked for: a lot the order needs is marked plainly, and
                 // selling it takes a second tap. It may be sold — another can
                 // be bought for the order — but never by accident.
-                const reserved =
-                  inHand.find((a) => a.id === q.item.auftrag) ??
-                  inHand.find((a) => a.goodId === q.item.goodId)
+                const reserved = claimed.get(q.item.uid)
                 const asking = reserved && confirmSell === q.item.uid
                 return (
                   <div

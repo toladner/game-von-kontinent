@@ -50,6 +50,26 @@ export function lotForAuftrag(
   return his.find((c) => !c.damaged) ?? own.find((c) => !c.damaged) ?? his[0] ?? own[0]
 }
 
+/**
+ * Which lot aboard stands for which order: one each, the lot it would be
+ * delivered with, soonest deadline first. Two orders for coffee claim two
+ * lots of coffee; one order claims one, and the rest is ordinary cargo.
+ */
+export function claimedLots(
+  player: PlayerState,
+  cargo: readonly CargoItem[],
+): ReadonlyMap<string, Frachtauftrag> {
+  const claimed = new Map<string, Frachtauftrag>()
+  for (const auftrag of takenAuftraege(player)) {
+    const lot = lotForAuftrag(
+      cargo.filter((c) => !claimed.has(c.uid)),
+      auftrag,
+    )
+    if (lot) claimed.set(lot.uid, auftrag)
+  }
+  return claimed
+}
+
 /** One port call in four, roughly once a day for a house at sea. */
 export const OFFER_CHANCE = 0.25
 /**

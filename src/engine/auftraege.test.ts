@@ -6,10 +6,18 @@ import { applyAction, replay } from './reducer'
 import { exportsAt } from './market'
 import { voyageEndsAt } from './selectors'
 import { REGELSTAND } from './regeln'
-import { flagship, type Frachtauftrag, type GameState, type VehicleInstance } from './state'
+import {
+  flagship,
+  type CargoItem,
+  type Frachtauftrag,
+  type GameState,
+  type PlayerState,
+  type VehicleInstance,
+} from './state'
 import type { GameAction, GameEvent } from './actions'
 import {
   auftragOnArrival,
+  claimedLots,
   DAMAGED_PREMIUM_RATE,
   DEADLINE_FACTOR,
   OFFER_CHANCE,
@@ -594,5 +602,42 @@ describe('Edition 4: the open board', () => {
     const offered = withOrder(s, auftragOnArrival(ctx, s, ada(s), open.from))
     const declined = act(offered, { type: 'declineAuftrag', by: 'a' }).state
     expect(openBoard(declined)).toContainEqual(open)
+  })
+})
+
+describe('the lots that stand for orders', () => {
+  const lot = (uid: string, goodId: number, more: Partial<CargoItem> = {}): CargoItem => ({
+    uid,
+    goodId,
+    pricePaid: 100_000,
+    boughtAt: 'x',
+    boughtRound: 0,
+    ...more,
+  })
+  const order = (id: string, goodId: number, deadline: number) =>
+    ({ id, goodId, deadline, to: 'y', from: 'x', premium: 1, sailingMs: 1, status: 'angenommen' }) as unknown as Frachtauftrag
+  const house = (...orders: Frachtauftrag[]) => ({ auftraege: orders }) as unknown as PlayerState
+
+  it('marks one lot for one order, and leaves the rest of that good plain', () => {
+    const claimed = claimedLots(house(order('o1', 5, 10)), [lot('a', 5, { auftrag: 'o1' }), lot('b', 5), lot('c', 5)])
+    expect([...claimed.keys()]).toEqual(['a'])
+  })
+
+  it('marks two lots of the same good for two orders of it', () => {
+    const claimed = claimedLots(house(order('o1', 5, 10), order('o2', 5, 20)), [lot('a', 5), lot('b', 5), lot('c', 5)])
+    expect(claimed.size).toBe(2)
+    expect(new Set([...claimed.values()].map((o) => o.id))).toEqual(new Set(['o1', 'o2']))
+  })
+
+  it('moves the mark to a lot bought again after the shipper’s was sold', () => {
+    const one = house(order('o1', 5, 10))
+    expect(claimedLots(one, [lot('x', 7)]).size).toBe(0)
+    const claimed = claimedLots(one, [lot('x', 7), lot('new', 5)])
+    expect([...claimed.keys()]).toEqual(['new'])
+  })
+
+  it('prefers a sound lot to a damaged one, as delivery does', () => {
+    const claimed = claimedLots(house(order('o1', 5, 10)), [lot('wet', 5, { damaged: true }), lot('dry', 5)])
+    expect([...claimed.keys()]).toEqual(['dry'])
   })
 })
