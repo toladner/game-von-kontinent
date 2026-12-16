@@ -11,9 +11,11 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    // The built files go past the worker first, so a file that is no more
-    // is a 404 rather than the page itself (see server/index.ts).
-    "run_worker_first": ["/assets/*"]
+    // What the worker answers itself: the Partieserver, and the built files,
+    // so that a file that is no more is a 404 rather than the page (see
+    // server/index.ts). Anything not listed here never reaches the worker —
+    // the page is served for it instead — so /api must stay on this list.
+    "run_worker_first": ["/api/*", "/assets/*"]
   },
 
   // The public half of the VAPID pair, which every client is handed before it
