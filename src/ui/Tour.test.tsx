@@ -108,6 +108,23 @@ describe('the tutorial', () => {
     await waitFor(() => expect(useHelp.getState().step).toBe(2))
   })
 
+  it('starts and ends on a clear screen, not under the Einstellungen it came from', async () => {
+    act(() => useGame.getState().begin(['Ada'], { travel: 'echtzeit', seed: 'echt' }))
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: de('strip.settings') }))
+    await waitFor(() => expect(useHelp.getState().sheet).toBe('einstellungen'))
+
+    fireEvent.click(screen.getByRole('button', { name: de('tour.start') }))
+    expect(useGame.getState().practice).toBe(true)
+    await waitFor(() => expect(useHelp.getState().sheet).toBeNull())
+
+    fireEvent.click(screen.getByRole('button', { name: de('strip.settings') }))
+    await waitFor(() => expect(useHelp.getState().sheet).toBe('einstellungen'))
+    act(() => endTour())
+    expect(useGame.getState().practice).toBe(false)
+    await waitFor(() => expect(useHelp.getState().sheet).toBeNull())
+  })
+
   it('opens the handbook from the card', () => {
     act(() => startTour())
     render(<App />)

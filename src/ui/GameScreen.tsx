@@ -108,18 +108,24 @@ export function GameScreen() {
   const targets = state.phase === 'move' ? legalSteps(ctx, player) : []
 
   const [kind, setKind] = useState<SheetKind>(null)
+  // Into the tutorial or back out of it is another table under the same
+  // screen: the sheet it was started from, Einstellungen as a rule, belongs
+  // to the one left behind.
+  useEffect(() => {
+    setKind(null)
+  }, [practice])
   const wide = useWide()
   // The tutorial waits on sheets being opened, and cannot see them otherwise.
   useEffect(() => {
     useHelp.setState({ sheet: kind })
   }, [kind])
-  const [snap, setSnapAs] = useState<SheetSnap>('peek')
   /**
-   * A sheet opened on its own account. In the tutorial it opens the whole way:
-   * half a sheet on a phone hides the very line the Kapitän is pointing at.
-   * Dragged by hand, or lowered to show the chart, it goes where it is put.
+   * How far a sheet stands open. The whole way, as a rule: half a sheet on a
+   * phone is half a page unread. Only what is about a place on the chart —
+   * a harbour or a ship looked at from there — stops halfway, so the place
+   * stays in sight above it.
    */
-  const setSnap = (s: SheetSnap) => setSnapAs(useGame.getState().practice && s === 'peek' ? 'full' : s)
+  const [snap, setSnap] = useState<SheetSnap>('full')
   const [pigeonFor, setPigeonFor] = useState<string | null>(null)
   const [greeting, setGreeting] = useState(true)
   const [marked, setMarked] = useState<{ portId: string; nonce: number } | null>(null)
@@ -160,7 +166,7 @@ export function GameScreen() {
       setSnap('full')
     } else if (state.phase === 'konjunktur') {
       setKind('konjunktur')
-      setSnap('peek')
+      setSnap('full')
     } else if (state.phase === 'over') {
       setKind('ende')
       setSnap('full')
@@ -214,8 +220,7 @@ export function GameScreen() {
   const open = (k: SheetKind) => {
     if (k === 'kontor') setShownId(null)
     setKind(k)
-    // Buying and selling wants the whole sheet; the news wants room to read.
-    setSnap(k === 'port' || k === 'nachrichten' || k === 'auftrag' ? 'full' : 'peek')
+    setSnap('full')
     if (k === 'nachrichten') {
       setNewsMark(newsSeen)
       markNewsRead()
@@ -236,11 +241,14 @@ export function GameScreen() {
     setKind('vorschau')
     setSnap('peek')
   }
-  /** Another house's page — from its ship, its order, or its line in the list. */
-  const showPlayer = (id: string) => {
+  /**
+   * Another house's page — from its ship, its order, or its line in the list.
+   * Tapped on the chart, it stops halfway, under the ship that was tapped.
+   */
+  const showPlayer = (id: string, snapTo: SheetSnap = 'full') => {
     setShownId(id === player.id ? null : id)
     setKind('kontor')
-    setSnap('peek')
+    setSnap(snapTo)
   }
   const shown = state.players.find((p) => p.id === shownId) ?? player
   /** The house's own orders, soonest due first, and the one being read. */
@@ -262,7 +270,7 @@ export function GameScreen() {
 
   const close = (s: SheetSnap) => {
     if (s === 'closed') setKind(null)
-    else setSnapAs(s)
+    else setSnap(s)
   }
 
   // Anything that lands while the sheet is open has been read by definition:
@@ -328,7 +336,7 @@ export function GameScreen() {
         markNonce={marked?.nonce ?? 0}
         orders={orders}
         openOrderPorts={openPorts}
-        onPickShip={showPlayer}
+        onPickShip={(id) => showPlayer(id, 'peek')}
         {...(realtime
           ? {
               // A tap opens the harbour rather than committing to it. A long
@@ -557,7 +565,7 @@ export function GameScreen() {
             // Get out of the way first, then go and find it: the sheet slides
             // to a peek while the plan glides across, and both settle together.
             setMarked((m) => ({ portId: to, nonce: (m?.nonce ?? 0) + 1 }))
-            setSnapAs('peek')
+            setSnap('peek')
           }}
         />
       )}
@@ -594,7 +602,7 @@ export function GameScreen() {
             dispatch({ type: 'sendPigeon', vehicleId: pigeonFor, toPort, destination, replyTo })
             setPigeonFor(null)
             setKind('flotte')
-            setSnap('peek')
+            setSnap('full')
           }}
         />
       )}
@@ -606,7 +614,7 @@ export function GameScreen() {
           player={shown}
           you={shown.id === player.id && seated}
           viewerId={seated ? player.id : null}
-          onShowPlayer={showPlayer}
+          onShowPlayer={(id) => showPlayer(id)}
           onShowPort={showPort}
           now={now || state.now}
           snap={snap}
@@ -681,7 +689,7 @@ export function GameScreen() {
                 }
               : undefined
           }
-          onShowPlayer={showPlayer}
+          onShowPlayer={(id) => showPlayer(id)}
           onShowPort={showPort}
           now={now || state.now}
         />
