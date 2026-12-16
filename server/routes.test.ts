@@ -12,7 +12,8 @@ describe('the routes the worker answers', () => {
   // JSON with comments: the comments go before parsing. Every comment in the
   // file stands on a line of its own, so a whole-line strip is enough.
   const config = JSON.parse(
-    readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')
+    // Tests run from the project's root, where the file lives.
+    readFileSync(`${process.cwd()}/wrangler.jsonc`, 'utf8')
       .split('\n')
       .filter((line) => !line.trim().startsWith('//'))
       .join('\n'),
