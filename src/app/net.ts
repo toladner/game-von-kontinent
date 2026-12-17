@@ -347,6 +347,15 @@ export class Session {
      * says or does is ignored.
      */
     const current = () => this.socket === socket
+    /*
+     * Moves heard on this line before its welcome are already in the welcome.
+     * The server brings its clock up to date on every hello and tells every
+     * line of it, this one included, before it answers the hello. Coming
+     * back from the background with moves missed, that first move looked
+     * like a gap; asking for the table again laid a new line, whose hello
+     * did the same — and the screen never moved on.
+     */
+    let welcomed = false
 
     socket.addEventListener('open', () => {
       if (!current()) return
@@ -377,10 +386,12 @@ export class Session {
       }
       switch (message.t) {
         case 'welcome':
+          welcomed = true
           rememberToken(this.code, message.token)
           this.handlers.onWelcome(message.playerId, message.meta, message.actions)
           return
         case 'append':
+          if (!welcomed) return
           this.handlers.onAppend(message.actions, message.from)
           return
         case 'view':

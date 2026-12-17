@@ -321,6 +321,40 @@ describe('a table that will not have us', () => {
     }
   })
 
+  it('catches up on coming back, though the server speaks before it welcomes', async () => {
+    // Back from the background, with moves missed while away. The server
+    // brings its clock up to date on the hello and tells every line of it —
+    // the new one included, before its welcome. Taken for a gap, that move
+    // had the line laid again, whose hello did the same: round and round,
+    // and the screen stood at the hour the phone was put away.
+    const first = await asking()
+    first.say({ t: 'welcome', playerId: 'p1', token: 'tk', meta: META, actions: OPENING })
+    const missed = [
+      ...OPENING,
+      { type: 'telegramm' as const, text: 'Während Sie fort waren', by: 'p2' },
+      { type: 'telegramm' as const, text: 'Und noch eins', by: 'p2' },
+    ]
+    const seen = vi.spyOn(document, 'visibilityState', 'get')
+    try {
+      seen.mockReturnValue('hidden')
+      document.dispatchEvent(new Event('visibilitychange'))
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000)
+      seen.mockReturnValue('visible')
+      document.dispatchEvent(new Event('visibilitychange'))
+    } finally {
+      seen.mockRestore()
+      vi.restoreAllMocks()
+    }
+    await Promise.resolve()
+    const second = TalkingSocket.last!
+    expect(second).not.toBe(first)
+
+    second.say({ t: 'append', actions: missed.slice(-1), from: missed.length - 1 })
+    second.say({ t: 'welcome', playerId: 'p1', token: 'tk', meta: META, actions: missed })
+    expect(second.closed).toBe(false)
+    expect(telegrams()).toBe(3)
+  })
+
   it('only asks the line after a glance away', async () => {
     const socket = await asking()
     vi.useFakeTimers()
