@@ -185,8 +185,8 @@ export const HELP = {
     en: 'Punctuality is a virtue. Punctuality for a premium is a business',
   },
   'hb.orders.1': {
-    de: 'Ab und zu bietet ein Befrachter im Hafen einen Posten für einen fernen Hafen an: mit *Frist*, *Prämie* über dem Marktpreis und *Vertragsstrafe*. Ablehnen kostet nichts.',
-    en: 'Now and then a shipper on the quay offers a lot for a distant harbour: with a *deadline*, a *premium* over the market and a *penalty*. Declining costs nothing.',
+    de: 'Ab und zu bietet ein Befrachter im Hafen einen Posten für einen fernen Hafen an: mit *Frist*, *Prämie* über dem Marktpreis und *Vertragsstrafe*. Ablehnen kostet nichts. Die Frist lässt Ihnen doppelt so lange, wie die Fahrt auf direktem Weg dauert (längstens bis Saisonschluss): Zeit genug für einen Abstecher, nicht für eine Weltreise.',
+    en: 'Now and then a shipper on the quay offers a lot for a distant harbour: with a *deadline*, a *premium* over the market and a *penalty*. Declining costs nothing. The deadline gives you twice as long as the direct voyage takes (at most until the season’s close): time enough for a detour, not for a voyage round the world.',
   },
   'hb.orders.2': {
     de: 'Wer annimmt, bekommt einen Posten gratis an Bord. Geliefert werden darf aber jeder Posten der Ware, gleich woher: den geschenkten dürfen Sie unterwegs verkaufen, wo er gut bezahlt wird, und anderswo einen neuen derselben Ware einkaufen. Ein beschädigter Posten kostet ein Viertel der Prämie.',
