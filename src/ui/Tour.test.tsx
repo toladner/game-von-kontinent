@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from '@app/App'
 import { useGame } from '@app/store'
@@ -125,6 +125,31 @@ describe('the tutorial', () => {
     expect(screen.queryByRole('button', { name: de('tour.next') })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: de('game.harbour') }))
     await waitFor(() => expect(useHelp.getState().step).toBe(2))
+  })
+
+  it('goes ashore when a shipper is waiting on the quay of his own accord', async () => {
+    act(() => startTour())
+    // He comes before the ledgers, so there are none to see on going ashore.
+    expect(useGame.getState().stageOffer()).toBe(true)
+    const ashore = STEPS.findIndex((s) => s.text === 'tour.s.offer') - 1
+    expect(STEPS[ashore]!.text).toBe('tour.s.ashore')
+    act(() => useHelp.setState({ step: ashore - 1 }))
+    // jsdom lays nothing out, and the Kapitän only sees what has a size.
+    const size = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue({ x: 0, y: 0, top: 0, left: 0, right: 40, bottom: 20, width: 40, height: 20 } as DOMRect)
+    document.elementFromPoint = () => null
+    HTMLElement.prototype.scrollIntoView = () => {}
+    onTestFinished(() => {
+      size.mockRestore()
+      delete (document as { elementFromPoint?: unknown }).elementFromPoint
+      delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
+    })
+    const { container } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: de('game.harbour') }))
+    await waitFor(() => expect(useHelp.getState().step).toBe(ashore))
+    fireEvent.click(container.ownerDocument.querySelector('[data-tour="ashore"]')!)
+    await waitFor(() => expect(useHelp.getState().step).toBe(ashore + 1))
   })
 
   it('starts and ends on a clear screen, not under the Einstellungen it came from', async () => {

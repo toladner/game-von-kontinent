@@ -59,7 +59,11 @@ interface Step {
 }
 
 const tab = (id: string) => `[data-tour="tab-${id}"][aria-selected="true"]`
-const ashore = (w: World) => w.sheet === 'port' && (w.has('[data-tour="guide"]') || w.has('[role="tab"]'))
+// A shipper on the quay comes before the ledgers: from the third call one
+// may be waiting there of his own accord, and he is ashore all the same.
+const ashore = (w: World) =>
+  w.sheet === 'port' &&
+  (w.has('[data-tour="guide"]') || w.has('[role="tab"]') || w.has('[data-tour="offer-ask"]'))
 const ownCargo = (me: PlayerState) => flagship(me).cargo.filter((c) => !c.auftrag)
 const bought = (me: PlayerState) => (flagship(me).purchasesThisVisit ?? []).length
 const sailing = (me: PlayerState) => !!flagship(me).voyage
